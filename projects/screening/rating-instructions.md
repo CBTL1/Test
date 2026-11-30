@@ -54,7 +54,7 @@ The weighting prioritises unanimous inclusion (50 pts for 5/5 Include) and bread
 
 ## REPRODUCIBILITY
 
-This screening was run on 27 November 2026 using Claude Opus 4.6 (`claude-opus-4-6`) for all five rounds. Round 5 was partially completed by Claude Sonnet after a rate-limit interruption, which contributes to slightly lower inter-rater agreement on that round.
+The published results were produced on 30 November 2026 by five independent Claude Opus 5.5 (`claude-opus-5-5`) agents, one per round. Each agent received only this file and `DatasetOfFiles.csv`, had no shared context and no access to earlier results, and did all rating itself (no helper agents, no rule-based scripts; scripts were used only to split the CSV and validate output).
 
 ### How to reproduce
 
