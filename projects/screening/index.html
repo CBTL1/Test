@@ -407,7 +407,8 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>Screening Prompt</summary>
       <div class="doc-body">
-        <p>The exact instructions given to each AI screening agent (Claude). Defines eight research questions (rq1&ndash;rq3, t1, t3&ndash;t6), the four-level rating scale (Yes / Partly / Mentions / empty), the Include/Maybe/Exclude criteria, and the output JSON format.</p>
+        <p>The exact instructions given to each AI screening agent (Claude). Defines eight research questions (rq1&ndash;rq3, t1, t3&ndash;t6), the four-level rating scale (Yes / Partly / Mentions / empty), the Include/Maybe/Exclude criteria, the output JSON format, and the post-screening aggregation and ranking methodology.</p>
+        <p>Download this file together with the CSV to reproduce the full screening pipeline in Claude.</p>
         <a class="dl-btn" href="./rating-instructions.md" target="_blank">&#128196; rating-instructions.md</a>
       </div>
     </details>
@@ -415,12 +416,14 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>How the Screening Was Run</summary>
       <div class="doc-body">
-        <p>Five independent screening rounds, each with identical instructions but no shared context, were run by an AI rater (Claude). Each round processed all 321&nbsp;records in four batches (81&nbsp;+&nbsp;81&nbsp;+&nbsp;81&nbsp;+&nbsp;78), yielding 20&nbsp;JSON files.</p>
+        <p>Five independent screening rounds, each with identical instructions but no shared context, were run on <strong>27&nbsp;November&nbsp;2026</strong> using <strong>Claude Opus&nbsp;4.6</strong> (<code>claude-opus-4-6</code>). Each round processed all 321&nbsp;records in four batches (81&nbsp;+&nbsp;81&nbsp;+&nbsp;81&nbsp;+&nbsp;78), yielding 20&nbsp;JSON files.</p>
         <ol>
           <li>Export records from Scopus as CSV using the search string above.</li>
-          <li>Split the 321 records into 4 batches of roughly equal size.</li>
-          <li>For each of the 5 rounds: start a fresh Claude session (no memory of prior rounds), provide the screening prompt and one batch at a time, collect the JSON output.</li>
-          <li>Validate each JSON: correct record count, valid screen values (Include/Maybe/Exclude), all 8 rating fields present.</li>
+          <li>Assign sequential IDs S001&ndash;S321 in CSV row order.</li>
+          <li>Split into 4 batches in order: 81&nbsp;+&nbsp;81&nbsp;+&nbsp;81&nbsp;+&nbsp;78 records.</li>
+          <li>For each of the 5 rounds: start a fresh Claude session (no memory of prior rounds), provide the <a href="./rating-instructions.md">screening prompt</a> and one batch at a time as a JSON array with fields <code>id, authors, title, year, source, doc_type, abstract, keywords</code>. Collect the JSON output for each batch.</li>
+          <li>Validate each JSON: 13&nbsp;fields per record (<code>id, rq1, rq2, rq3, t1, t3, t4, t5, t6, note, relevance, screen, screen_reason</code>), ratings from the allowed set, screen values from Include/Maybe/Exclude.</li>
+          <li>Aggregate across rounds and compute the composite score (formula in the <a href="./rating-instructions.md">screening prompt</a>). Sort descending to identify the top&nbsp;10.</li>
         </ol>
         <p><strong>Per-round screening totals:</strong></p>
         <ul>
@@ -437,17 +440,15 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>How to Reproduce</summary>
       <div class="doc-body">
-        <p>To reproduce the screening from scratch:</p>
-        <ol>
-          <li><strong>Search Scopus</strong> using the search string above. The result set may differ if the database has been updated since 24&nbsp;November&nbsp;2026.</li>
-          <li><strong>Export</strong> all records as CSV with all available fields. The file should be UTF-8 with BOM (<code>utf-8-sig</code>).</li>
-          <li><strong>Assign IDs</strong> S001&ndash;S<em>N</em> in row order.</li>
-          <li><strong>Split</strong> into 4 batches (roughly equal). We used 81&nbsp;+&nbsp;81&nbsp;+&nbsp;81&nbsp;+&nbsp;78.</li>
-          <li><strong>Run 5 independent rounds.</strong> For each round, start a fresh Claude session and provide the <a href="./rating-instructions.md">screening prompt</a>. Feed each batch as a separate message. Collect the JSON output for each batch.</li>
-          <li><strong>Analyse agreement.</strong> Compute Fleiss&rsquo;&nbsp;&kappa; across the 5 rounds for each research question and the screening decision. Compute pairwise Cohen&rsquo;s&nbsp;&kappa; and exact agreement. Run Cochran&rsquo;s&nbsp;Q on the Include/not-Include binary and the Friedman test on the ordinal ratings.</li>
-          <li><strong>Aggregate and rank.</strong> For each record, compute a composite score: <code>include_count&nbsp;&times;&nbsp;10 + avg_relevance&nbsp;&times;&nbsp;5 + rq_total + yes_count&nbsp;&times;&nbsp;2</code>, where <code>rq_total</code> sums Yes=3, Partly=2, Mentions=1 across all 8 questions and 5 rounds, and <code>yes_count</code> counts "Yes" ratings. Sort descending to identify the top&nbsp;10.</li>
-        </ol>
-        <p>Alternatively, download the <a href="./DatasetOfFiles.csv" download>CSV</a> and start from step&nbsp;3 to reproduce with the same input data.</p>
+        <p>To reproduce the screening, download the <a href="./DatasetOfFiles.csv" download>CSV</a> and the <a href="./rating-instructions.md">screening prompt</a>, then follow the steps in the prompt&rsquo;s Reproducibility section. The prompt contains the full pipeline: rating instructions, aggregation formula, and step-by-step guide.</p>
+        <p>To reproduce from a fresh Scopus search, run the search string above first (the result set may differ if the database has been updated since 24&nbsp;November&nbsp;2026), export as CSV (<code>utf-8-sig</code>), and proceed with the prompt.</p>
+        <p><strong>What to expect:</strong></p>
+        <ul>
+          <li><strong>Screening decisions</strong> (Include/Maybe/Exclude) are the most reproducible part. The same articles will consistently be included or excluded.</li>
+          <li><strong>RQ ratings</strong> are more subjective. The Yes/Partly boundary varies between runs and especially between model versions.</li>
+          <li><strong>Top&nbsp;10 ranking</strong> will show the same cluster of articles near the top, but exact scores and positions will shift due to LLM non-determinism, model version differences, and batch-ordering effects.</li>
+          <li>The <strong>5-round design</strong> absorbs this variation. Majority votes and composite scores smooth out single-round noise.</li>
+        </ul>
       </div>
     </details>
 

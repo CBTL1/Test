@@ -51,3 +51,23 @@ Where:
 Records are sorted by composite score descending. The top 10 are reported with their scores, majority screening decision, per-question rating distributions, and a one-line summary of each article's key contribution.
 
 The weighting prioritises unanimous inclusion (50 pts for 5/5 Include) and breadth of research-question coverage (rq_total) over depth on a single question (yes_count), so an article that is relevant across several questions outranks one that answers a single question deeply but is otherwise narrow.
+
+## REPRODUCIBILITY
+
+This screening was run on 27 November 2026 using Claude Opus 4.6 (`claude-opus-4-6`) for all five rounds. Round 5 was partially completed by Claude Sonnet after a rate-limit interruption, which contributes to slightly lower inter-rater agreement on that round.
+
+### How to reproduce
+
+1. Download `DatasetOfFiles.csv` (321 records, Scopus export, UTF-8 with BOM).
+2. Assign sequential IDs: S001 through S321 in CSV row order.
+3. Split into 4 batches in order: 81 + 81 + 81 + 78 records.
+4. For each of the 5 rounds, start a **fresh** Claude session (no memory of prior rounds). Provide this file as the screening prompt. Feed each batch as a separate message containing the JSON array of records with fields: `id, authors, title, year, source, doc_type, abstract, keywords`. Collect the JSON output for each batch.
+5. Validate each output: 13 fields per record (`id, rq1, rq2, rq3, t1, t3, t4, t5, t6, note, relevance, screen, screen_reason`), ratings from the allowed set (`"Yes"`, `"Partly"`, `"Mentions"`, `""`), screen values from (`"Include"`, `"Maybe"`, `"Exclude"`).
+6. Aggregate across the 5 rounds and compute the composite score per the formula above. Sort descending to identify the top 10.
+
+### What to expect
+
+- **Screening decisions** (Include/Maybe/Exclude) are the most reproducible part. The same articles will consistently be included or excluded across independent runs.
+- **RQ ratings** are more subjective. The Yes/Partly boundary varies between runs and especially between model versions — a re-run on a different Claude model (or a future version) will shift individual ratings.
+- **Top 10 ranking** will show the same cluster of articles near the top, but exact scores and positions will shift due to LLM non-determinism, model version differences, and minor batch-ordering effects.
+- **The 5-round design exists precisely to absorb this variation.** Majority votes and composite scores smooth out single-round noise, making the aggregate result robust even when individual rounds disagree.
