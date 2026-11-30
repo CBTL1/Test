@@ -232,9 +232,9 @@
         <div class="stat-card"><div class="stat-value">321</div><div class="stat-label">Records screened</div></div>
         <div class="stat-card"><div class="stat-value">5</div><div class="stat-label">Independent rounds</div></div>
         <div class="stat-card"><div class="stat-value">8</div><div class="stat-label">Research questions</div></div>
-        <div class="stat-card"><div class="stat-value">0.758</div><div class="stat-label">Fleiss&rsquo; &kappa; (screening)</div></div>
-        <div class="stat-card"><div class="stat-value">86.3%</div><div class="stat-label">Pairwise agreement</div></div>
-        <div class="stat-card"><div class="stat-value">0.813</div><div class="stat-label">&kappa; binary Include</div></div>
+        <div class="stat-card"><div class="stat-value">0.640</div><div class="stat-label">Fleiss&rsquo; &kappa; (screening)</div></div>
+        <div class="stat-card"><div class="stat-value">82.0%</div><div class="stat-label">Pairwise agreement</div></div>
+        <div class="stat-card"><div class="stat-value">0.727</div><div class="stat-label">&kappa; binary Include</div></div>
       </div>
 
       <p>
@@ -265,7 +265,7 @@
       </div>
       <div class="figure-caption">
         <strong>Figure&nbsp;2.</strong> Distribution of all 3,210 pairwise screening comparisons.
-        86.3% same decision; among 439 disagreements, nearly all involve the Maybe category.
+        82.0% same decision; among 579 disagreements, most involve the Maybe category (Include vs Maybe 10.1%, Exclude vs Maybe 5.8%, Include vs Exclude 2.1%).
       </div>
     </div>
 
@@ -747,7 +747,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
   /* ── Charts (same as v2) ─────────────────────────────────────────── */
   const fleissData = {
     labels: ["RQ1","RQ2","RQ3","T1","T3","T4","T5","T6"],
-    values: [0.640, 0.667, 0.677, 0.507, 0.600, 0.644, 0.660, 0.547],
+    values: [0.483, 0.410, 0.457, 0.413, 0.252, 0.384, 0.303, 0.502],
   };
   new Chart(document.getElementById("fleissChart"), {
     type: "bar",
@@ -799,10 +799,10 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     data: {
       labels: [""],
       datasets: [
-        { label: "Same decision (86.3%)", data: [86.3], backgroundColor: "#1baf7a" },
-        { label: "Include vs Maybe (8.8%)", data: [8.8], backgroundColor: "#eda100" },
-        { label: "Exclude vs Maybe (4.6%)", data: [4.6], backgroundColor: "#e34948" },
-        { label: "Include vs Exclude (0.2%)", data: [0.2], backgroundColor: "#737268" },
+        { label: "Same decision (82.0%)", data: [82.0], backgroundColor: "#1baf7a" },
+        { label: "Include vs Maybe (10.1%)", data: [10.1], backgroundColor: "#eda100" },
+        { label: "Exclude vs Maybe (5.8%)", data: [5.8], backgroundColor: "#e34948" },
+        { label: "Include vs Exclude (2.1%)", data: [2.1], backgroundColor: "#737268" },
       ]
     },
     options: {
@@ -820,9 +820,9 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
 
   /* ── Heatmap ─────────────────────────────────────────────────────── */
   const pairwise = [
-    [null,90.3,89.7,84.7,86.6],[90.3,null,89.1,86.6,86.0],
-    [89.7,89.1,null,83.8,86.0],[84.7,86.6,83.8,null,80.4],
-    [86.6,86.0,86.0,80.4,null]
+    [null,84.1,86.3,94.1,71.7],[84.1,null,86.6,83.5,76.6],
+    [86.3,86.6,null,86.6,79.8],[94.1,83.5,86.6,null,70.4],
+    [71.7,76.6,79.8,70.4,null]
   ];
   const rl = ["R1","R2","R3","R4","R5"];
   function hc(v) {
