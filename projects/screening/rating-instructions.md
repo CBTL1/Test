@@ -33,3 +33,21 @@ Be strict with "Yes": a claim like "VC reduces commissioning time" without numbe
   - **Include** when all of these hold: (1) a peer-reviewed journal article, conference paper or book chapter; (2) English; (3) the subject is a simulation, emulation or twin of a discrete manufacturing or machine-building system (production lines, cells, robots, PLC-controlled equipment), with adjacent domains only where the commissioning problem transfers; (4) it reports an architecture, a method or an implementation, not a vision, roadmap or editorial.
   - **Exclude:** digital twins of humans, cities, buildings as buildings, energy grids, vehicles in operation, or product life cycles without a production system; pure machine-learning papers where the twin is a surrogate with no physical system in the loop; papers where simulation is only a data source for optimisation, with no commissioning or validation question; editorials, extended abstracts and posters. Building and HVAC "commissioning" papers are Exclude. Mark secondary studies (reviews, surveys) "Exclude" with screen_reason "Secondary study: harvest references".
 - **screen_reason:** a few words naming the criterion that decided it (for example "Discrete manufacturing VC method", "Building energy commissioning", "Secondary study: harvest references", "Education/training only").
+
+## AGGREGATION AND RANKING (post-screening)
+
+After all five independent rounds are complete, the results are aggregated to identify the most relevant articles. Each record receives a composite score computed as:
+
+```
+composite = include_count × 10 + avg_relevance × 5 + rq_total + yes_count × 2
+```
+
+Where:
+- **include_count**: number of rounds (0–5) that screened the record as "Include".
+- **avg_relevance**: mean relevance score across rounds, mapping High = 3, Medium = 2, Low = 1.
+- **rq_total**: sum of rating scores across all 8 questions and all 5 rounds, mapping Yes = 3, Partly = 2, Mentions = 1, empty = 0 (theoretical max: 8 × 5 × 3 = 120).
+- **yes_count**: total number of "Yes" ratings across all 8 questions and all 5 rounds (theoretical max: 40).
+
+Records are sorted by composite score descending. The top 10 are reported with their scores, majority screening decision, per-question rating distributions, and a one-line summary of each article's key contribution.
+
+The weighting prioritises unanimous inclusion (50 pts for 5/5 Include) and breadth of research-question coverage (rq_total) over depth on a single question (yes_count), so an article that is relevant across several questions outranks one that answers a single question deeply but is otherwise narrow.
