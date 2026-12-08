@@ -326,32 +326,42 @@
       <div class="doc-body">
         <p>Executed on <strong>24&nbsp;November&nbsp;2026</strong> in Scopus. Returned <strong>321&nbsp;records</strong> after deduplication and document-type/language limits.</p>
 <pre>TITLE-ABS-KEY (
-  ( "virtual commission*" OR "virtual start-up" OR "virtual startup"
-    OR "virtual ramp-up" OR "virtual factory acceptance test*" OR "virtual FAT"
-    OR "simulation-based commissioning" OR "emulation-based testing"
-    OR ( "digital twin*" W/5 commission* ) )
+  (
+    "virtual commission*" OR "virtual start-up" OR "virtual startup" OR "virtual ramp-up"
+    OR "virtual factory acceptance test*" OR "virtual FAT" OR "simulation-based commissioning"
+    OR "emulation-based testing" OR ( "digital twin*" W/5 commission* )
+    OR ( ( "hardware-in-the-loop" OR "software-in-the-loop" OR "X-in-the-loop" OR emulat* )
+         W/10 ( PLC* OR "programmable logic controller*" OR "control software" OR "control code"
+                OR "automation software" ) )
+  )
   AND
-  ( ( "commissioning time" OR "ramp-up time" OR "time to market"
-      OR "time-to-market" OR "lead time" OR "time saving*" OR "time reduction"
-      OR "model* effort" OR "cost-benefit" OR "cost benefit" OR economic*
-      OR "return on investment" OR benefit* OR "factory acceptance test*"
-      OR "site acceptance test*" )
+  (
+    ( fidelity OR "model adequacy" OR "model validity" OR "model quality" OR "level of detail"
+      OR "level of abstraction" OR "depth of model*" OR "model* depth" OR "reality gap"
+      OR "sim-to-real" OR "virtual-to-physical" OR "verification and validation" OR credib*
+      OR ( ( model* OR simulation* OR emulat* ) W/3 ( accura* OR validat* OR realis* OR deviation*
+                                                      OR uncertaint* ) ) )
     OR
-    ( fault* OR failure* OR error* OR defect* OR disturbance* OR abnormal*
-      OR "fault injection" OR reliab* OR robust* OR "test case*"
-      OR "test scenario*" )
+    ( fault* OR defect* OR malfunction* OR bug* OR disturbance* OR abnormal* OR "exception handling"
+      OR interlock* OR "emergency stop" OR "test case*" OR "test scenario*"
+      OR ( ( control* OR program* OR software OR logic OR commissioning ) W/3 ( error* OR failure* ) ) )
     OR
-    ( fidelity OR "model validity" OR "model validation" OR "model accuracy"
-      OR "simulation accuracy" OR "level of detail" OR "level of abstraction"
-      OR "model adequacy" OR "reality gap" OR "sim-to-real"
-      OR "virtual-to-physical" OR "verification and validation" OR realism
-      OR credib* ) )
+    ( "commissioning time" OR "ramp-up time" OR "time to market" OR "time-to-market" OR "lead time"
+      OR ( time W/3 ( sav* OR reduc* OR shorten* ) )
+      OR ( ( model* OR simulation* OR commissioning OR engineering ) W/3 ( effort* OR cost* ) )
+      OR "cost-benefit" OR "return on investment" OR economic* OR limitation* OR barrier*
+      OR "factory acceptance test*" OR "site acceptance test*" )
+    OR
+    ( "co-simulation" OR cosimulation OR FMI OR FMU OR "functional mock-up" OR "OPC UA"
+      OR coupl* OR synchroni* OR reproducib* OR modular* OR reconfigur* OR "component-based"
+      OR "model generation" OR AutomationML )
+  )
 )
 AND PUBYEAR &gt; 2009
-AND ( LIMIT-TO ( DOCTYPE , "ar" ) OR LIMIT-TO ( DOCTYPE , "cp" )
-      OR LIMIT-TO ( DOCTYPE , "re" ) )
+AND ( LIMIT-TO ( DOCTYPE , "ar" ) OR LIMIT-TO ( DOCTYPE , "cp" ) OR LIMIT-TO ( DOCTYPE , "ch" )
+      OR LIMIT-TO ( DOCTYPE , "re" ) OR LIMIT-TO ( DOCTYPE , "bk" ) )
 AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
-        <p>Document types limited to articles (<code>ar</code>), conference papers (<code>cp</code>) and reviews (<code>re</code>). Language limited to English.</p>
+        <p>Document types limited to articles (<code>ar</code>), conference papers (<code>cp</code>), book chapters (<code>ch</code>), reviews (<code>re</code>) and books (<code>bk</code>). Language limited to English.</p>
       </div>
     </details>
 
