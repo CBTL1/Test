@@ -356,6 +356,44 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     </details>
 
     <details class="doc">
+      <summary>Scopus Export Settings</summary>
+      <div class="doc-body">
+        <p>When exporting the search results from Scopus as CSV, the following columns were selected (539&nbsp;documents before document-type and language limits).</p>
+        <table class="heatmap" style="font-size:0.8125rem; margin:0.75rem 0; text-align:left;">
+          <thead>
+            <tr>
+              <th style="text-align:left;">Category</th>
+              <th style="text-align:left;">Selected fields</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:left; font-weight:400; border:1px solid var(--border);">Citation information</td>
+              <td style="text-align:left; border:1px solid var(--border);">Authors, Document title, Year, EID, Source title, Volume/issues/pages, Citation count, Source&nbsp;&amp;&nbsp;document type, Publication stage, DOI, Open access</td>
+            </tr>
+            <tr>
+              <td style="text-align:left; font-weight:400; border:1px solid var(--border);">Bibliographical information</td>
+              <td style="text-align:left; border:1px solid var(--border);">Affiliations, Language of original document</td>
+            </tr>
+            <tr>
+              <td style="text-align:left; font-weight:400; border:1px solid var(--border);">Abstract &amp; keywords</td>
+              <td style="text-align:left; border:1px solid var(--border);">Abstract, Author keywords, Indexed keywords</td>
+            </tr>
+            <tr>
+              <td style="text-align:left; font-weight:400; border:1px solid var(--border);">Funding details</td>
+              <td style="text-align:left; border:1px solid var(--border); color:var(--muted-foreground);">&mdash; none selected</td>
+            </tr>
+            <tr>
+              <td style="text-align:left; font-weight:400; border:1px solid var(--border);">Other information</td>
+              <td style="text-align:left; border:1px solid var(--border);">Conference information, Include references</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><em>Truncate to optimize for Excel</em> was enabled. Export format: CSV (UTF-8 with BOM).</p>
+      </div>
+    </details>
+
+    <details class="doc">
       <summary>Source Data (CSV)</summary>
       <div class="doc-body">
         <p>The Scopus export used as input for all screening rounds. 321&nbsp;records with columns: Authors, Title, Year, Source title, DOI, Document Type, Abstract, Author Keywords, and others.</p>
