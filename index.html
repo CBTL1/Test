@@ -3,12 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CBTL1 — Technicon</title>
-  <link rel="stylesheet" href="./styles/main.css?v=2">
+  <title>Chresten Larsen — Industrial PhD</title>
+  <link rel="stylesheet" href="./styles/main.css?v=3">
+  <style>
+    .collab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      margin: 2rem 0 1rem;
+    }
+    .collab img {
+      height: 36px;
+      object-fit: contain;
+    }
+    .collab-sep {
+      font-size: 1.25rem;
+      color: var(--grey-3);
+      font-weight: 300;
+    }
+    .intro {
+      text-align: center;
+      max-width: 560px;
+      margin: 0 auto 2.5rem;
+      color: var(--muted-foreground);
+      font-size: 0.9375rem;
+      font-weight: 300;
+      line-height: 1.7;
+    }
+  </style>
 </head>
 <body>
   <nav class="nav">
-    <a class="nav-brand" href="./">Technicon</a>
+    <a class="nav-brand" href="./">Chresten Larsen</a>
     <ul class="nav-links">
       <li><a href="./">Home</a></li>
       <li><a href="#projects">Projects</a></li>
@@ -16,31 +43,32 @@
   </nav>
 
   <div class="hero">
-    <h1>CBTL1</h1>
-    <p>Test site for deploying projects, showcases and experiments via GitHub Pages.</p>
+    <h1>Industrial PhD</h1>
+    <p>Virtual commissioning of production machinery</p>
   </div>
+
+  <div class="collab">
+    <img src="./images/technicon-logo.png" alt="Technicon">
+    <span class="collab-sep">&times;</span>
+    <img src="./images/au-logo.png" alt="Aarhus University">
+  </div>
+
+  <p class="intro">
+    A collaboration between Technicon and Aarhus University, exploring how digital twins
+    and virtual commissioning can reduce time and errors in machine building.
+  </p>
 
   <div class="container" id="projects">
     <div class="section-title">Projects</div>
     <div class="card-grid">
       <a class="card" href="./projects/screening/" style="text-decoration: none; color: inherit;">
         <div class="rubrik">Literature Review</div>
-        <h3>Scopus Screening Results</h3>
-        <p>Five-round AI-assisted screening of 539 records on virtual commissioning of production machinery.</p>
+        <h3>Screening Results</h3>
+        <p>AI-assisted screening of literature on virtual commissioning across Scopus and IEEE Xplore.</p>
         <div class="badges">
           <span class="badge">Scopus</span>
-          <span class="badge">539 records</span>
-          <span class="badge">Fleiss' &kappa;</span>
-        </div>
-      </a>
-      <a class="card" href="./projects/demo/" style="text-decoration: none; color: inherit;">
-        <div class="rubrik">Showcase</div>
-        <h3>Demo Project</h3>
-        <p>A sample showcase to test the deployment pipeline.</p>
-        <div class="badges">
-          <span class="badge">HTML</span>
-          <span class="badge">CSS</span>
-          <span class="badge">GitHub Pages</span>
+          <span class="badge">IEEE Xplore</span>
+          <span class="badge">Multi-round</span>
         </div>
       </a>
     </div>
