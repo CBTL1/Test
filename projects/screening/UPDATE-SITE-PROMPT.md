@@ -1,14 +1,19 @@
 # Prompt: update the screening site from Excel workbooks
 
-Use this to regenerate the screening results page at
-`C:\Users\CBL\Claude\Test\projects\screening\index.html`
-after running the screening prompt in one or more AI tools.
-Each tool produces an Excel workbook with screening tabs.
-This prompt reads all of them, merges the rounds, recomputes the statistics,
-and rewrites the page.
+Regenerates the screening results page after running the screening prompt in
+one or more AI tools. Each tool produces an Excel workbook; this prompt reads
+them all, merges the rounds, recomputes the statistics, and rewrites the page.
 
-Paste everything between the two lines into a Claude Code session opened in
-`C:\Users\CBL\Claude\DigitalTwin`. Fill in the placeholders first.
+## How to use
+
+1. Run the **screening prompt** (`SCREENING-SHEET-PROMPT.md`) in each AI tool
+   (e.g. Claude, ChatGPT). Each run produces an Excel workbook with the
+   screening results.
+2. Copy the prompt below (everything between the two `---` lines).
+3. Replace the `<PLACEHOLDER>` values with your own paths and tool names.
+4. Paste it into a **Claude Code** session opened in the DigitalTwin folder.
+5. The prompt will read the workbooks, merge all rounds, update the statistics,
+   charts and source list on the site, and push the result to GitHub Pages.
 
 ---
 
