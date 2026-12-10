@@ -225,7 +225,7 @@
         To assess reliability, five independent screening rounds were run by an AI rater (Claude Opus&nbsp;5.5) with identical
         instructions but independent context. Each round processed all 539 records in seven batches
         (77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77). The rating instructions
-        (<a href="./rating-instructions.md">full prompt</a>) were held constant across rounds. Inter-round
+        (<a href="./SCREENING-SHEET-PROMPT.md">full prompt</a>) were held constant across rounds. Inter-round
         agreement was measured using Fleiss&rsquo;&nbsp;&kappa;, Cohen&rsquo;s&nbsp;&kappa;, Krippendorff&rsquo;s&nbsp;&alpha;,
         Cochran&rsquo;s&nbsp;Q and the Friedman test.
       </p>
@@ -328,7 +328,7 @@
     <!-- ══════ Top 10 ══════ -->
     <div class="section-title" id="top10">Top 10 Most Relevant Articles</div>
     <div class="methodology">
-      <p>Ranked by the composite score defined in the <a href="./rating-instructions.md">screening prompt</a>:
+      <p>Ranked by the composite score defined in the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a>:
       <code>include_count&nbsp;&times;&nbsp;10 + avg_relevance&nbsp;&times;&nbsp;5 + rq_total + yes_count&nbsp;&times;&nbsp;2</code>,
       computed over all five Claude Opus&nbsp;5.5 rounds. All ten were included by all five rounds (5/5).
       The line under each reference gives the rating distribution per question over the five rounds; the key-contribution
@@ -451,16 +451,8 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>Screening Prompt</summary>
       <div class="doc-body">
-        <p>The exact instructions given to each AI screening agent (Claude). Defines the four research questions (rq1&ndash;rq4), the four-level rating scale (Yes / Partly / Mentions / empty), the Include/Maybe/Exclude criteria, the output JSON format, and the post-screening aggregation, statistics and ranking methodology.</p>
+        <p>The prompt used to transform a literature export into a screening tab in the prior-work research-question map spreadsheet. Defines the four research questions (rq1&ndash;rq4), the rating scale, the Include/Maybe/Exclude criteria, the output format, and the post-screening aggregation, statistics and ranking methodology.</p>
         <p>Download this file together with the CSV to reproduce the full screening pipeline in Claude.</p>
-        <a class="dl-btn" href="./rating-instructions.md" target="_blank">&#128196; rating-instructions.md</a>
-      </div>
-    </details>
-
-    <details class="doc">
-      <summary>Screening Sheet Prompt</summary>
-      <div class="doc-body">
-        <p>The prompt used to transform a literature export into a screening tab in the prior-work research-question map spreadsheet.</p>
         <a class="dl-btn" href="./SCREENING-SHEET-PROMPT.md" target="_blank">&#128196; SCREENING-SHEET-PROMPT.md</a>
       </div>
     </details>
@@ -470,7 +462,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
       <div class="doc-body">
         <p>Five independent screening rounds were run on <strong>8&nbsp;December&nbsp;2026</strong>, each batch by a fresh
         <strong>Claude Opus&nbsp;5.5</strong> (<code>claude-opus-5-5</code>) agent with no shared context and no access to earlier results.
-        Every agent was given only the rating instructions in the <a href="./rating-instructions.md">screening prompt</a> and its
+        Every agent was given only the rating instructions in the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a> and its
         batch of the <a href="./DatasetOfFiles.csv" download>CSV</a>, and did all rating
         itself (no helper agents, no rule-based scripts). Each round processed all 539&nbsp;records in seven batches
         (77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77), yielding 35&nbsp;JSON files.</p>
@@ -499,7 +491,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>How to Reproduce</summary>
       <div class="doc-body">
-        <p>To reproduce the screening, download the <a href="./DatasetOfFiles.csv" download>CSV</a> and the <a href="./rating-instructions.md">screening prompt</a>, then follow the steps in the prompt&rsquo;s Reproducibility section. The prompt contains the full pipeline: rating instructions, aggregation, statistics and step-by-step guide.</p>
+        <p>To reproduce the screening, download the <a href="./DatasetOfFiles.csv" download>CSV</a> and the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a>, then follow the steps in the prompt&rsquo;s Reproducibility section. The prompt contains the full pipeline: rating instructions, aggregation, statistics and step-by-step guide.</p>
         <p>To reproduce from a fresh Scopus search, run the search string above first (the result set may differ if the database has been updated since 8&nbsp;December&nbsp;2026), export as CSV (<code>utf-8-sig</code>), and proceed with the prompt.</p>
         <p><strong>What to expect:</strong></p>
         <ul>
