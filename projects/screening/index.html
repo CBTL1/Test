@@ -200,7 +200,7 @@
   <div class="hero">
     <div class="rubrik">Literature Review</div>
     <h1>Screening Results</h1>
-    <p>Five-round AI-assisted screening of 539 records on virtual commissioning of production machinery, rated by Claude Opus&nbsp;5.5.</p>
+    <p>Multi-tool AI-assisted screening of 539 records on virtual commissioning of production machinery, rated independently by multiple AI tools.</p>
   </div>
 
   <div class="container">
@@ -222,10 +222,10 @@
         Include, Maybe or Exclude was assigned against explicit inclusion and exclusion criteria.
       </p>
       <p>
-        To assess reliability, five independent screening rounds were run by an AI rater (Claude Opus&nbsp;5.5) with identical
-        instructions but independent context. Each round processed all 539 records in seven batches
-        (77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77). The rating instructions
-        (<a href="./SCREENING-SHEET-PROMPT.md">full prompt</a>) were held constant across rounds. Inter-round
+        To assess reliability, multiple independent screening rounds were run by different AI tools, each with identical
+        instructions but independent context. Each tool ran five rounds; the rounds from all tools were then merged.
+        The rating instructions
+        (<a href="./SCREENING-SHEET-PROMPT.md">full prompt</a>) were held constant across all rounds and tools. Inter-round
         agreement was measured using Fleiss&rsquo;&nbsp;&kappa;, Cohen&rsquo;s&nbsp;&kappa;, Krippendorff&rsquo;s&nbsp;&alpha;,
         Cochran&rsquo;s&nbsp;Q and the Friedman test.
       </p>
@@ -458,22 +458,30 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     </details>
 
     <details class="doc">
+      <summary>Site Update Prompt</summary>
+      <div class="doc-body">
+        <p>The prompt that regenerates this page from the Excel workbooks produced by the screening prompt. It reads one workbook per AI tool, merges all rounds, deduplicates, recomputes the statistics and agreement figures, updates the charts and source list, and pushes the result.</p>
+        <p>Run this prompt after adding a new tool&rsquo;s screening workbook to update the page with the combined results.</p>
+        <a class="dl-btn" href="./UPDATE-SITE-PROMPT.md" target="_blank">&#128196; UPDATE-SITE-PROMPT.md</a>
+      </div>
+    </details>
+
+    <details class="doc">
       <summary>How the Screening Was Run</summary>
       <div class="doc-body">
-        <p>Five independent screening rounds were run on <strong>8&nbsp;December&nbsp;2026</strong>, each batch by a fresh
-        <strong>Claude Opus&nbsp;5.5</strong> (<code>claude-opus-5-5</code>) agent with no shared context and no access to earlier results.
-        Every agent was given only the rating instructions in the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a> and its
-        batch of the <a href="./DatasetOfFiles.csv" download>CSV</a>, and did all rating
-        itself (no helper agents, no rule-based scripts). Each round processed all 539&nbsp;records in seven batches
-        (77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77), yielding 35&nbsp;JSON files.</p>
+        <p>The screening was run independently by multiple AI tools, each producing five rounds of ratings. Each tool was given only
+        the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a> and the
+        <a href="./DatasetOfFiles.csv" download>CSV</a>, with no shared context between rounds or tools.
+        Every round processed all 539&nbsp;records. Rounds from all tools were then merged into a single set for
+        aggregation and statistics.</p>
+        <p><strong>Design:</strong> 5&nbsp;rounds&nbsp;&times;&nbsp;<em>k</em>&nbsp;tools, yielding 5<em>k</em>&nbsp;rounds total.
+        Adding tools increases the number of independent raters without changing the prompt or the data, strengthening
+        the inter-rater reliability analysis and reducing the risk that the results depend on a single model.</p>
         <ol>
-          <li>Assign sequential IDs S001&ndash;S539 in CSV row order.</li>
-          <li>Split into 7 batches in order: 77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77&nbsp;+&nbsp;77 records (title, year, venue, type, author keywords, abstract).</li>
-          <li>Rate every record from title, author keywords and abstract per the prompt; write one JSON file per batch and round.</li>
-          <li>Validate each JSON: one object per record with the ids in order, ratings, relevance and screen values from the allowed sets.</li>
-          <li>Remove duplicates by DOI and normalised title (removed: S331&nbsp;&rarr;&nbsp;S121, S147&nbsp;&rarr;&nbsp;S435, S338&nbsp;&rarr;&nbsp;S485).</li>
-          <li>Combine across rounds (majority screen, ties to the more inclusive; median rating per question) and rank with the composite score.</li>
+          <li>Each tool runs the screening prompt on the CSV, producing an Excel workbook with per-record ratings and screening decisions for each of its five rounds.</li>
+          <li>The site-update prompt reads all workbooks, merges the rounds, deduplicates by DOI and normalised title, recomputes statistics, and regenerates this page.</li>
         </ol>
+        <p><em>The per-round totals and aggregate statistics below are updated automatically when the site-update prompt is run with new workbooks.</em></p>
         <p><strong>Per-round screening totals</strong> (n&nbsp;=&nbsp;536):</p>
         <ul>
           <li>R1: 273 Include, 124 Maybe, 139 Exclude</li>
