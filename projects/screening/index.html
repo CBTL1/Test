@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Scopus Screening &mdash; Literature Review</title>
+  <title>Screening &mdash; Literature Review</title>
   <link rel="stylesheet" href="../../styles/main.css?v=5">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <style>
@@ -199,8 +199,8 @@
 
   <div class="hero">
     <div class="rubrik">Literature Review</div>
-    <h1>Scopus Screening Results</h1>
-    <p>Five-round AI-assisted screening of 539 Scopus records on virtual commissioning of production machinery, rated by Claude Opus&nbsp;5.5.</p>
+    <h1>Screening Results</h1>
+    <p>Five-round AI-assisted screening of 539 records on virtual commissioning of production machinery, rated by Claude Opus&nbsp;5.5.</p>
   </div>
 
   <div class="container">
@@ -210,8 +210,8 @@
     <div class="methodology">
       <p>
         A semi-systematic literature review following Snyder (2019) was conducted to map the state of the art
-        in virtual commissioning of production machinery. Scopus was searched on 8&nbsp;December&nbsp;2026,
-        yielding 539 records. Deduplication by DOI and normalised title removed 3 duplicate records, leaving <strong>n&nbsp;=&nbsp;536</strong> for the statistics.
+        in virtual commissioning of production machinery. A database search on 8&nbsp;December&nbsp;2026
+        yielded 539 records. Deduplication by DOI and normalised title removed 3 duplicate records, leaving <strong>n&nbsp;=&nbsp;536</strong> for the statistics.
       </p>
       <p>
         Each record was screened against four research questions: how the fidelity of virtual commissioning models is
@@ -443,7 +443,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>Source Data (CSV)</summary>
       <div class="doc-body">
-        <p>The Scopus export used as input for all screening rounds. 539&nbsp;records with columns: Authors, Title, Year, Source title, DOI, Document Type, Abstract, Author Keywords, References, and others.</p>
+        <p>The export used as input for all screening rounds. 539&nbsp;records with columns: Authors, Title, Year, Source title, DOI, Document Type, Abstract, Author Keywords, References, and others.</p>
         <a class="dl-btn" href="./DatasetOfFiles.csv" download>&#11015; DatasetOfFiles.csv</a>
       </div>
     </details>
@@ -451,7 +451,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>Screening Prompt</summary>
       <div class="doc-body">
-        <p>The prompt that turns a literature export (Scopus, Web of Science, IEEE&nbsp;Xplore, or hand-collected) into a screening tab in the prior-work research-question map workbook. It reads the CSV, splits records into batches, rates each record with parallel sub-agents, deduplicates, aggregates across rounds, and writes the results to an Excel sheet.</p>
+        <p>The prompt that turns a literature export into a screening tab in the prior-work research-question map workbook. It reads the CSV, splits records into batches, rates each record with parallel sub-agents, deduplicates, aggregates across rounds, and writes the results to an Excel sheet.</p>
         <p>Download this file together with the CSV to reproduce the full screening pipeline in Claude.</p>
         <a class="dl-btn" href="./SCREENING-SHEET-PROMPT.md" target="_blank">&#128196; SCREENING-SHEET-PROMPT.md</a>
       </div>
@@ -492,7 +492,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
       <summary>How to Reproduce</summary>
       <div class="doc-body">
         <p>To reproduce the screening, download the <a href="./DatasetOfFiles.csv" download>CSV</a> and the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a>, then follow the steps in the prompt&rsquo;s Reproducibility section. The prompt contains the full pipeline: rating instructions, aggregation, statistics and step-by-step guide.</p>
-        <p>To reproduce from a fresh Scopus search, run the search string above first (the result set may differ if the database has been updated since 8&nbsp;December&nbsp;2026), export as CSV (<code>utf-8-sig</code>), and proceed with the prompt.</p>
+        <p>To reproduce from a fresh search, run the search string above first (the result set may differ if the database has been updated since 8&nbsp;December&nbsp;2026), export as CSV (<code>utf-8-sig</code>), and proceed with the prompt.</p>
         <p><strong>What to expect:</strong></p>
         <ul>
           <li><strong>Screening decisions</strong> (Include/Maybe/Exclude) are the most reproducible part. The same articles will consistently be included or excluded.</li>
@@ -506,7 +506,7 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     <details class="doc">
       <summary>How This Page Was Generated</summary>
       <div class="doc-body">
-        <p>Source list from the Scopus CSV. Interactive charts built with Chart.js&nbsp;4.4.1. Screening decisions merged from the 35&nbsp;round JSON files (5&nbsp;rounds&nbsp;&times;&nbsp;7&nbsp;batches) into the dice-dot column; the line under each reference shows the median rating per question. Statistics computed in Python (NumPy, SciPy; Fleiss&rsquo; &kappa;, Cochran&rsquo;s Q and Krippendorff&rsquo;s &alpha; implemented directly and checked against published worked examples). The HTML was emitted by a Python build script that reads the CSV, the statistics and all JSON files, then writes this page.</p>
+        <p>Source list from the exported CSV. Interactive charts built with Chart.js&nbsp;4.4.1. Screening decisions merged from the 35&nbsp;round JSON files (5&nbsp;rounds&nbsp;&times;&nbsp;7&nbsp;batches) into the dice-dot column; the line under each reference shows the median rating per question. Statistics computed in Python (NumPy, SciPy; Fleiss&rsquo; &kappa;, Cochran&rsquo;s Q and Krippendorff&rsquo;s &alpha; implemented directly and checked against published worked examples). The HTML was emitted by a Python build script that reads the CSV, the statistics and all JSON files, then writes this page.</p>
       </div>
     </details>
 
