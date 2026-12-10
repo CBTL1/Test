@@ -3,24 +3,29 @@
 Use this to add an export of records to the literature workbook as a screening tab. The records can come from any
 source: a database export (Scopus, Web of Science, IEEE Xplore, ACM Digital Library), a Google Scholar or reference-
 manager export, or a hand-collected list (snowballing, expert suggestions). Several files can be screened together.
-Paste everything between the two lines into a Claude Code session opened in `C:\Users\CBL\Claude\DigitalTwin`. Fill
-in the four placeholders first.
+
+## How to use
+
+1. Copy everything below the `---` line.
+2. Fill in the three placeholders (source label, search date, rounds).
+3. Paste it into a new prompt in the AI tool you are using.
+4. Attach or paste your literature export files (CSV, RIS or BibTeX) in the same message.
+5. The output is an Excel workbook with the screening tab, summary tab, and (with 5 rounds) a statistics tab.
 
 The questions are the four review questions as of 2026-12-08 (RQ1 fidelity, RQ2 faults, RQ3 time, RQ4 coupling
 and reconfigurability). If they change, update the question list in step 2 and the RQ columns in steps 4 and 5.
 
 **Rounds:** set `ROUNDS` below to 1 for a quick screening tab, or to 5 for the reliability statistics in step 6
-(inter-round agreement, as on the screening web page). Five rounds cost about five times as much: one fresh subagent
-per batch per round.
+(inter-round agreement, as on the screening web page). Five rounds cost about five times as much.
 
 **Model:** record the exact model id that rates the records (for example `claude-opus-5-5`). The statistics only
 describe that model: a re-run on another model or version will shift individual ratings.
 
 ---
 
-Add a literature export to my literature workbook as a screening tab.
+Add the attached literature export to my literature workbook as a screening tab.
 
-- **Input files:** `<PATH(S) TO THE EXPORT FILES>` (placeholder). CSV, RIS or BibTeX; one file or several.
+- **Input files:** the files attached to this message. CSV, RIS or BibTeX; one file or several.
 - **Source label:** `<LABEL>` (placeholder): the database name when there is one source (for example "Scopus" or
   "WoS"), or a short name such as "Combined" or "Snowballing" otherwise.
 - **Search date:** `<YYYY-MM-DD>` (placeholder). Name the tabs "<label> <date>" and "<label> summary <date>".
