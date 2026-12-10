@@ -335,6 +335,46 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
     </details>
 
     <details class="doc">
+      <summary>IEEE Xplore Search Strings</summary>
+      <div class="doc-body">
+        <p>Four search strings, one per research question, adapted from the Scopus query for IEEE Xplore&rsquo;s Advanced Search &rarr; Command Search. Terms without a field tag search All Metadata.</p>
+
+        <p><strong>String&nbsp;1: RQ1 Fidelity</strong></p>
+<pre>("virtual commissioning" OR "virtual start-up" OR "virtual startup" OR "virtual ramp-up" OR "virtual factory acceptance test" OR "virtual FAT" OR "simulation-based commissioning" OR "emulation-based testing" OR ("digital twin" NEAR/5 commission*) OR ((PLC OR "programmable logic controller" OR "control software" OR "control code" OR "automation software") AND ("hardware-in-the-loop" OR "software-in-the-loop" OR "X-in-the-loop" OR emulat*))) AND (fidelity OR "model adequacy" OR "model validity" OR "model quality" OR "level of detail" OR "level of abstraction" OR "model depth" OR "depth of modeling" OR "depth of modelling" OR "reality gap" OR "sim-to-real" OR "virtual-to-physical" OR "verification and validation" OR credib* OR (model NEAR/3 accura*) OR (simulation NEAR/3 accura*) OR (model NEAR/3 validat*) OR (simulation NEAR/3 validat*) OR (model NEAR/3 uncertaint*) OR (simulation NEAR/3 deviation) OR (simulation NEAR/3 realis*))</pre>
+
+        <p><strong>String&nbsp;2: RQ2 Faults</strong></p>
+<pre>("virtual commissioning" OR "virtual start-up" OR "virtual startup" OR "virtual ramp-up" OR "virtual factory acceptance test" OR "virtual FAT" OR "simulation-based commissioning" OR "emulation-based testing" OR ("digital twin" NEAR/5 commission*) OR ((PLC OR "programmable logic controller" OR "control software" OR "control code" OR "automation software") AND ("hardware-in-the-loop" OR "software-in-the-loop" OR "X-in-the-loop" OR emulat*))) AND (fault* OR defect* OR malfunction* OR bug OR disturbance* OR abnormal* OR "exception handling" OR interlock* OR "emergency stop" OR "test case" OR "test scenario" OR (control NEAR/3 error) OR (program NEAR/3 error) OR (software NEAR/3 error) OR (logic NEAR/3 error) OR (commissioning NEAR/3 error) OR (control NEAR/3 failure) OR (software NEAR/3 failure))</pre>
+
+        <p><strong>String&nbsp;3: RQ3 Time</strong></p>
+<pre>("virtual commissioning" OR "virtual start-up" OR "virtual startup" OR "virtual ramp-up" OR "virtual factory acceptance test" OR "virtual FAT" OR "simulation-based commissioning" OR "emulation-based testing" OR ("digital twin" NEAR/5 commission*) OR ((PLC OR "programmable logic controller" OR "control software" OR "control code" OR "automation software") AND ("hardware-in-the-loop" OR "software-in-the-loop" OR "X-in-the-loop" OR emulat*))) AND ("commissioning time" OR "ramp-up time" OR "time to market" OR "time-to-market" OR "lead time" OR (time NEAR/3 sav*) OR (time NEAR/3 reduc*) OR (time NEAR/3 shorten*) OR (model* NEAR/3 effort) OR (simulation NEAR/3 effort) OR (commissioning NEAR/3 effort) OR (engineering NEAR/3 effort) OR (model* NEAR/3 cost) OR (simulation NEAR/3 cost) OR (commissioning NEAR/3 cost) OR (engineering NEAR/3 cost) OR "cost-benefit" OR "return on investment" OR economic* OR limitation OR barrier OR "factory acceptance test" OR "site acceptance test")</pre>
+
+        <p><strong>String&nbsp;4: RQ4 Coupling and reconfigurability</strong></p>
+<pre>("virtual commissioning" OR "virtual start-up" OR "virtual startup" OR "virtual ramp-up" OR "virtual factory acceptance test" OR "virtual FAT" OR "simulation-based commissioning" OR "emulation-based testing" OR ("digital twin" NEAR/5 commission*) OR ((PLC OR "programmable logic controller" OR "control software" OR "control code" OR "automation software") AND ("hardware-in-the-loop" OR "software-in-the-loop" OR "X-in-the-loop" OR emulat*))) AND ("co-simulation" OR cosimulation OR FMI OR FMU OR "functional mock-up" OR "OPC UA" OR coupl* OR synchroni* OR reproducib* OR modular* OR reconfigur* OR "component-based" OR "model generation" OR AutomationML)</pre>
+
+        <p><strong>How to run them</strong></p>
+        <ul>
+          <li>Paste each string into Advanced Search &rarr; Command Search. Terms without a field tag search All Metadata, which is a little broader than Scopus TITLE-ABS-KEY.</li>
+          <li>Apply these filters in the results page:
+            <ul>
+              <li>Year: 2010&ndash;2026, matching <code>PUBYEAR &gt; 2009</code>.</li>
+              <li>Content type: Journals, Conferences and Books. Early Access articles are journal articles, so keep them.</li>
+              <li>Language: no filter needed, since IEEE content is almost all English.</li>
+            </ul>
+          </li>
+          <li>Export each result set as CSV. The screening prompt accepts all four files together and recognises the IEEE format automatically.</li>
+          <li>The four sets will overlap. The script marks the repeats as &ldquo;Duplicate of Sxxx&rdquo;, so your record count will include them until you remove them.</li>
+        </ul>
+
+        <p><strong>Where these differ from the Scopus query</strong></p>
+        <ol>
+          <li><strong>HIL/emulation near PLC:</strong> Scopus uses <code>W/10</code>. Here it&rsquo;s <code>AND</code>, because IEEE may not accept <code>NEAR</code> between two OR groups. It is broader and will pull in more automotive and power-electronics HIL papers, which the screening criteria already exclude.</li>
+          <li><strong>Model/simulation near accuracy, error or effort:</strong> Scopus combines two groups with <code>W/3</code>. Here each one is a single <code>term NEAR/3 term</code> pair, the form IEEE&rsquo;s help page shows working. It covers the main combinations, not every one.</li>
+          <li><strong>Term limit:</strong> Older library guides mention a cap of about 40 terms per search, and IEEE&rsquo;s current help doesn&rsquo;t confirm or rule it out. Strings 1 and 3 are the longest. If IEEE rejects one as too long, split its question block in half and run both halves with the same shared block.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="doc">
       <summary>Source Data (CSV)</summary>
       <div class="doc-body">
         <p>The export used as input for all screening rounds. 539&nbsp;records with columns: Authors, Title, Year, Source title, DOI, Document Type, Abstract, Author Keywords, References, and others.</p>
