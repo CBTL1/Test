@@ -190,9 +190,9 @@
     <ul class="nav-links">
       <li><a href="../../">Home</a></li>
       <li><a href="#methodology">Method</a></li>
+      <li><a href="#docs">Docs</a></li>
       <li><a href="#figures">Figures</a></li>
       <li><a href="#top10">Top&nbsp;10</a></li>
-      <li><a href="#docs">Docs</a></li>
       <li><a href="#sources">Sources</a></li>
     </ul>
   </nav>
@@ -247,112 +247,6 @@
         &kappa;&nbsp;=&nbsp;0.801 (RQ3) to 0.828 (RQ4).
         The Friedman test found significant differences in ordinal ratings across rounds for RQ4 (p&nbsp;&lt;&nbsp;0.05), i.e. some rounds rated those questions systematically more generously than others; for RQ1, RQ2, RQ3 it did not. Cochran&rsquo;s&nbsp;Q detected significant variation in Include rates between rounds (Q&nbsp;=&nbsp;17.61, df&nbsp;=&nbsp;4, p&nbsp;=&nbsp;0.001).
       </p>
-    </div>
-
-    <!-- ══════ Figures ══════ -->
-    <div class="section-title" id="figures">Agreement Figures</div>
-
-    <div class="chart-card">
-      <div class="chart-wrap" style="height:260px">
-        <canvas id="fleissChart"></canvas>
-      </div>
-      <div class="figure-caption">
-        <strong>Figure&nbsp;1.</strong> Fleiss&rsquo; &kappa; (nominal) and Krippendorff&rsquo;s &alpha; (ordinal) for the four research
-        questions (Claude Opus&nbsp;5.5, n&nbsp;=&nbsp;536, k&nbsp;=&nbsp;5 rounds). Each bar shows how consistently the five rounds gave the
-        same rating (Yes / Partly / Mentions / empty) to a question, corrected for chance (0&nbsp;=&nbsp;chance, 1&nbsp;=&nbsp;perfect).
-        Dashed lines mark the Landis&nbsp;&amp;&nbsp;Koch thresholds (0.41 moderate, 0.61 substantial, 0.81 almost perfect).
-        RQ3 (commissioning time saved) is lowest (&kappa;&nbsp;=&nbsp;0.801) and RQ4 (coupling and reconfigurability) highest
-        (&kappa;&nbsp;=&nbsp;0.828). &kappa; treats the ratings as unordered, so it is the conservative measure; &alpha; credits
-        near-misses such as Yes vs Partly.
-      </div>
-    </div>
-
-    <div class="chart-card">
-      <div class="chart-wrap" style="height:100px">
-        <canvas id="agreeChart"></canvas>
-      </div>
-      <div class="figure-caption">
-        <strong>Figure&nbsp;2.</strong> Distribution of all 5,360 pairwise screening comparisons
-        (536 records &times; 10 round pairs). 93.9% same decision; among 326 disagreements,
-        Include vs Maybe 4.6%, Exclude vs Maybe 1.5%, Include vs Exclude 0.0%
-        (shares of all comparisons).
-      </div>
-    </div>
-
-    <div class="chart-card">
-      <div style="text-align:center; margin-bottom:0.5rem; font-size:0.8125rem; color:var(--muted-foreground);">
-        Pairwise exact agreement (%) on screening decisions
-      </div>
-      <table class="heatmap" id="heatmapTable">
-        <thead><tr><th></th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>R5</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <div class="figure-caption">
-        <strong>Figure&nbsp;3.</strong> Pairwise exact agreement (Include/Maybe/Exclude) between five rounds (n&nbsp;=&nbsp;536).
-      </div>
-    </div>
-
-    <div class="chart-card">
-      <div style="text-align:center; margin-bottom:0.5rem; font-size:0.8125rem; color:var(--muted-foreground);">
-        Per-question agreement and round effects
-      </div>
-      <table class="heatmap">
-        <thead><tr><th></th><th>Fleiss&rsquo; &kappa;</th><th>Band</th><th>Kripp. &alpha; (ordinal)</th><th>Friedman &chi;&sup2; (df&nbsp;4)</th><th>p</th></tr></thead>
-        <tbody>
-            <tr><td class="row-label">RQ1 Fidelity</td><td>0.821</td><td>almost perfect</td><td>0.916</td><td>1.45</td><td>0.836</td></tr>
-            <tr><td class="row-label">RQ2 Faults</td><td>0.825</td><td>almost perfect</td><td>0.905</td><td>1.17</td><td>0.884</td></tr>
-            <tr><td class="row-label">RQ3 Time</td><td>0.801</td><td>almost perfect</td><td>0.903</td><td>1.04</td><td>0.903</td></tr>
-            <tr><td class="row-label">RQ4 Coupling</td><td>0.828</td><td>almost perfect</td><td>0.931</td><td>12.61</td><td>0.013</td></tr>
-        </tbody>
-      </table>
-      <div style="text-align:center; margin:1.25rem 0 0.5rem; font-size:0.8125rem; color:var(--muted-foreground);">
-        Per-round totals (n&nbsp;=&nbsp;536)
-      </div>
-      <table class="heatmap">
-        <thead><tr><th></th><th>Include</th><th>Maybe</th><th>Exclude</th><th>Yes RQ1</th><th>Yes RQ2</th><th>Yes RQ3</th><th>Yes RQ4</th></tr></thead>
-        <tbody>
-            <tr><td class="row-label">R1</td><td>273</td><td>124</td><td>139</td><td>25</td><td>12</td><td>7</td><td>34</td></tr>
-            <tr><td class="row-label">R2</td><td>268</td><td>133</td><td>135</td><td>30</td><td>13</td><td>8</td><td>37</td></tr>
-            <tr><td class="row-label">R3</td><td>286</td><td>119</td><td>131</td><td>31</td><td>11</td><td>9</td><td>32</td></tr>
-            <tr><td class="row-label">R4</td><td>276</td><td>124</td><td>136</td><td>29</td><td>11</td><td>9</td><td>33</td></tr>
-            <tr><td class="row-label">R5</td><td>283</td><td>119</td><td>134</td><td>31</td><td>13</td><td>7</td><td>35</td></tr>
-        </tbody>
-      </table>
-      <div class="figure-caption">
-        <strong>Table&nbsp;1.</strong> Fleiss&rsquo; &kappa; with the Landis&nbsp;&amp;&nbsp;Koch band, Krippendorff&rsquo;s &alpha; and the Friedman
-        test on the ordinal scores (Yes&nbsp;=&nbsp;3 &hellip; empty&nbsp;=&nbsp;0) per question, and the raw per-round totals behind the tests.
-        Cochran&rsquo;s&nbsp;Q on binary Include: Q&nbsp;=&nbsp;17.61, df&nbsp;=&nbsp;4, p&nbsp;=&nbsp;0.001.
-      </div>
-    </div>
-
-    <!-- ══════ Top 10 ══════ -->
-    <div class="section-title" id="top10">Top 10 Most Relevant Articles</div>
-    <div class="methodology">
-      <p>Ranked by the composite score defined in the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a>:
-      <code>include_count&nbsp;&times;&nbsp;10 + avg_relevance&nbsp;&times;&nbsp;5 + rq_total + yes_count&nbsp;&times;&nbsp;2</code>,
-      computed over all five Claude Opus&nbsp;5.5 rounds. All ten were included by all five rounds (5/5).
-      The line under each reference gives the rating distribution per question over the five rounds; the key-contribution
-      column is the rater&rsquo;s own note from the first round.</p>
-    </div>
-
-    <div style="overflow-x: auto;">
-      <table class="source-table top10-table">
-        <thead>
-          <tr><th>#</th><th>Reference</th><th>Score</th><th>Include</th><th>Key contribution</th></tr>
-        </thead>
-        <tbody>
-          <tr><td class="src-num">1</td><td class="src-ref"><span class="src-authors">Kılıçaslan Y.; Karadeniz S.</span> (2026). <span class="src-title">Bridging the Reality Gap in Hyperstatic Mechanisms: Nonlinear Stribeck Friction Modeling and Virtual Certification via SiL Co-Simulation</span>. <em>Automation</em>. <a href="https://doi.org/10.3390/automation7040121" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S270 &middot; RQ1 5&nbsp;Yes; RQ2 3&nbsp;Yes, 2&nbsp;Partly; RQ3 2&nbsp;Partly, 3&nbsp;empty; RQ4 5&nbsp;Partly</div></td><td class="src-num">123</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">NX MCD/SIMIT/TIA SiL twin with Stribeck friction reproduced a real stall that static models missed and virtually certified the redesign.</td></tr>
-          <tr><td class="src-num">2</td><td class="src-ref"><span class="src-authors">Wolf J.; Carsch S.; Troll C.; Majschak J.-P.</span> (2020). <span class="src-title">Disturbance simulation in the packaging process of confectionary using virtual commissioning</span>. <em>Machines</em>. <a href="https://doi.org/10.3390/MACHINES8020019" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S333 &middot; RQ1 5&nbsp;Yes; RQ2 5&nbsp;Yes; RQ3 3&nbsp;Partly, 2&nbsp;Mentions; RQ4 5&nbsp;empty</div></td><td class="src-num">123</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Checks industrialPhysics friction and restitution accuracy against analytical values, then simulates seven packaging machine disturbances; limited by physics engine computing power.</td></tr>
-          <tr><td class="src-num">3</td><td class="src-ref"><span class="src-authors">Mănescu G.I.; Trășculescu A.-C.; Diță F.-A.; Coman D.; Petcu F.</span> (2026). <span class="src-title">Scalable Behavioral Inheritance and Reuse in Siemens NX Mechatronic Concept Designer</span>. <em>Applied Sciences (Switzerland)</em>. <a href="https://doi.org/10.3390/app16168211" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S211 &middot; RQ1 1&nbsp;Partly, 4&nbsp;Mentions; RQ2 5&nbsp;empty; RQ3 4&nbsp;Yes, 1&nbsp;Partly; RQ4 5&nbsp;Yes</div></td><td class="src-num">118</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Symmetry-based behaviour inheritance in NX MCD with SiL/MiL co-simulation cuts configuration effort by 88.9-100% and allows robot substitution.</td></tr>
-          <tr><td class="src-num">4</td><td class="src-ref"><span class="src-authors">Wang Y.; Liu X.; Yang Z.; Shi J.</span> (2026). <span class="src-title">Data Dictionary-Driven Automated Construction Method of OPC UA Information Model for High-End Electronic Equipment Production Lines</span>. <em>2026 6th International Conference on Computer, Control and Robotics, ICCCR 2026</em>. <a href="https://doi.org/10.1109/ICCCR69988.2026.11642741" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S038 &middot; RQ1 5&nbsp;empty; RQ2 5&nbsp;empty; RQ3 5&nbsp;Yes; RQ4 5&nbsp;Yes</div></td><td class="src-num">115</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Automated OPC UA information model generation from a data dictionary for a VC platform, cutting relative engineering time to a quarter.</td></tr>
-          <tr><td class="src-num">5</td><td class="src-ref"><span class="src-authors">Worm G.I.M.; Kelderman J.P.; Lapikas T.; Van Der Helm A.W.C.; Van Schagen K.M.; Rietveld L.C.</span> (2013). <span class="src-title">The use of process simulation models in virtual commissioning of process automation software in drinking water treatment plants</span>. <em>Water Science and Technology: Water Supply</em>. <a href="https://doi.org/10.2166/ws.2013.131" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S530 &middot; RQ1 5&nbsp;Yes; RQ2 5&nbsp;Yes; RQ3 5&nbsp;empty; RQ4 5&nbsp;empty</div></td><td class="src-num">115</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Experiment with 13 seeded errors shows basic parameter relations suffice versus detailed process models for FAT of automation software.</td></tr>
-          <tr><td class="src-num">6</td><td class="src-ref"><span class="src-authors">Duan M.; Xie Z.; Zhang X.; Li X.; Yuan J.</span> (2026). <span class="src-title">Virtual Commissioning and Simulation Method for Industrial Robots Based on Digital Twin Technology</span>. <em>Communications in Computer and Information Science</em>. <a href="https://doi.org/10.1007/978-981-95-6733-1_30" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S242 &middot; RQ1 4&nbsp;Yes, 1&nbsp;Partly; RQ2 5&nbsp;empty; RQ3 5&nbsp;empty; RQ4 5&nbsp;Yes</div></td><td class="src-num">112</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Robot DT with OPC UA hierarchical communication achieving millisecond virtual-physical synchronisation and 0.07 mm positioning accuracy.</td></tr>
-          <tr><td class="src-num">7</td><td class="src-ref"><span class="src-authors">Liang W.; Jia H.; Zhao X.; Li Y.</span> (2026). <span class="src-title">A PLC–Vision Bilateral Stage Consistency Verification Method for Virtual Commissioning of Discrete Assembly Lines</span>. <em>Machines</em>. <a href="https://doi.org/10.3390/machines14101159" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S289 &middot; RQ1 1&nbsp;Yes, 4&nbsp;Partly; RQ2 5&nbsp;Yes; RQ3 5&nbsp;empty; RQ4 3&nbsp;Partly, 2&nbsp;empty</div></td><td class="src-num">109</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Compares PLC-driven Unity stages with vision-detected physical stages; 140 tests including abnormal conditions all classified correctly.</td></tr>
-          <tr><td class="src-num">8</td><td class="src-ref"><span class="src-authors">Tucki K.; Rałowska K.; Puppel K.</span> (2026). <span class="src-title">A LEGO Brick Model as a Testbed for Nursery Automation: Controller Synchronisation and Cycle Time of an Automated Flower Bulb Planter</span>. <em>Applied Sciences (Switzerland)</em>. <a href="https://doi.org/10.3390/app162110818" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S222 &middot; RQ1 4&nbsp;Partly, 1&nbsp;empty; RQ2 5&nbsp;Yes; RQ3 5&nbsp;empty; RQ4 3&nbsp;Partly, 2&nbsp;Mentions</div></td><td class="src-num">106</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Max-plus model of a LEGO bulb planter with two synchronised controllers; VC confirms consistency and reveals a missing interlock.</td></tr>
-          <tr><td class="src-num">9</td><td class="src-ref"><span class="src-authors">Talkhestani B.A.; Braun D.; Schloegl W.; Weyrich M.</span> (2020). <span class="src-title">Qualitative and quantitative evaluation of reconfiguring an automation system using digital twin</span>. <em>Procedia CIRP</em>. <a href="https://doi.org/10.1016/j.procir.2020.03.014" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S294 &middot; RQ1 5&nbsp;empty; RQ2 5&nbsp;empty; RQ3 4&nbsp;Yes, 1&nbsp;Partly; RQ4 3&nbsp;Yes, 2&nbsp;Partly</div></td><td class="src-num">106</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Anchor-Point-Method keeps the DT synchronised after commissioning; reconfiguration time reduced by up to 58%.</td></tr>
-          <tr><td class="src-num">10</td><td class="src-ref"><span class="src-authors">Schaper S.; Diebels K.; Ast A.; Verl A.</span> (2026). <span class="src-title">Llm-Based Multi-Agent System for Automatic Co-Simulation Model Generation in Virtual Commissioning of Machine Tools</span>. <em>IEEE International Conference on Emerging Technologies and Factory Automation, ETFA</em>. <a href="https://doi.org/10.1109/ETFA68377.2026.11725016" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S388 &middot; RQ1 1&nbsp;Partly, 4&nbsp;Mentions; RQ2 5&nbsp;empty; RQ3 5&nbsp;Partly; RQ4 5&nbsp;Yes</div></td><td class="src-num">106</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">LLM agents generate SSP co-simulation and STEP AP242 physics models for machine-tool VC from a knowledge graph; valid models on two modules, human refinement still needed.</td></tr>
-        </tbody>
-      </table>
     </div>
 
     <!-- ══════ Documentation ══════ -->
@@ -517,6 +411,112 @@ AND ( LIMIT-TO ( LANGUAGE , "English" ) )</pre>
         <p>Source list from the exported CSV. Interactive charts built with Chart.js&nbsp;4.4.1. Screening decisions merged from the 35&nbsp;round JSON files (5&nbsp;rounds&nbsp;&times;&nbsp;7&nbsp;batches) into the dice-dot column; the line under each reference shows the median rating per question. Statistics computed in Python (NumPy, SciPy; Fleiss&rsquo; &kappa;, Cochran&rsquo;s Q and Krippendorff&rsquo;s &alpha; implemented directly and checked against published worked examples). The HTML was emitted by a Python build script that reads the CSV, the statistics and all JSON files, then writes this page.</p>
       </div>
     </details>
+
+    <!-- ══════ Figures ══════ -->
+    <div class="section-title" id="figures">Agreement Figures</div>
+
+    <div class="chart-card">
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="fleissChart"></canvas>
+      </div>
+      <div class="figure-caption">
+        <strong>Figure&nbsp;1.</strong> Fleiss&rsquo; &kappa; (nominal) and Krippendorff&rsquo;s &alpha; (ordinal) for the four research
+        questions (Claude Opus&nbsp;5.5, n&nbsp;=&nbsp;536, k&nbsp;=&nbsp;5 rounds). Each bar shows how consistently the five rounds gave the
+        same rating (Yes / Partly / Mentions / empty) to a question, corrected for chance (0&nbsp;=&nbsp;chance, 1&nbsp;=&nbsp;perfect).
+        Dashed lines mark the Landis&nbsp;&amp;&nbsp;Koch thresholds (0.41 moderate, 0.61 substantial, 0.81 almost perfect).
+        RQ3 (commissioning time saved) is lowest (&kappa;&nbsp;=&nbsp;0.801) and RQ4 (coupling and reconfigurability) highest
+        (&kappa;&nbsp;=&nbsp;0.828). &kappa; treats the ratings as unordered, so it is the conservative measure; &alpha; credits
+        near-misses such as Yes vs Partly.
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-wrap" style="height:100px">
+        <canvas id="agreeChart"></canvas>
+      </div>
+      <div class="figure-caption">
+        <strong>Figure&nbsp;2.</strong> Distribution of all 5,360 pairwise screening comparisons
+        (536 records &times; 10 round pairs). 93.9% same decision; among 326 disagreements,
+        Include vs Maybe 4.6%, Exclude vs Maybe 1.5%, Include vs Exclude 0.0%
+        (shares of all comparisons).
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div style="text-align:center; margin-bottom:0.5rem; font-size:0.8125rem; color:var(--muted-foreground);">
+        Pairwise exact agreement (%) on screening decisions
+      </div>
+      <table class="heatmap" id="heatmapTable">
+        <thead><tr><th></th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>R5</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="figure-caption">
+        <strong>Figure&nbsp;3.</strong> Pairwise exact agreement (Include/Maybe/Exclude) between five rounds (n&nbsp;=&nbsp;536).
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div style="text-align:center; margin-bottom:0.5rem; font-size:0.8125rem; color:var(--muted-foreground);">
+        Per-question agreement and round effects
+      </div>
+      <table class="heatmap">
+        <thead><tr><th></th><th>Fleiss&rsquo; &kappa;</th><th>Band</th><th>Kripp. &alpha; (ordinal)</th><th>Friedman &chi;&sup2; (df&nbsp;4)</th><th>p</th></tr></thead>
+        <tbody>
+            <tr><td class="row-label">RQ1 Fidelity</td><td>0.821</td><td>almost perfect</td><td>0.916</td><td>1.45</td><td>0.836</td></tr>
+            <tr><td class="row-label">RQ2 Faults</td><td>0.825</td><td>almost perfect</td><td>0.905</td><td>1.17</td><td>0.884</td></tr>
+            <tr><td class="row-label">RQ3 Time</td><td>0.801</td><td>almost perfect</td><td>0.903</td><td>1.04</td><td>0.903</td></tr>
+            <tr><td class="row-label">RQ4 Coupling</td><td>0.828</td><td>almost perfect</td><td>0.931</td><td>12.61</td><td>0.013</td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:center; margin:1.25rem 0 0.5rem; font-size:0.8125rem; color:var(--muted-foreground);">
+        Per-round totals (n&nbsp;=&nbsp;536)
+      </div>
+      <table class="heatmap">
+        <thead><tr><th></th><th>Include</th><th>Maybe</th><th>Exclude</th><th>Yes RQ1</th><th>Yes RQ2</th><th>Yes RQ3</th><th>Yes RQ4</th></tr></thead>
+        <tbody>
+            <tr><td class="row-label">R1</td><td>273</td><td>124</td><td>139</td><td>25</td><td>12</td><td>7</td><td>34</td></tr>
+            <tr><td class="row-label">R2</td><td>268</td><td>133</td><td>135</td><td>30</td><td>13</td><td>8</td><td>37</td></tr>
+            <tr><td class="row-label">R3</td><td>286</td><td>119</td><td>131</td><td>31</td><td>11</td><td>9</td><td>32</td></tr>
+            <tr><td class="row-label">R4</td><td>276</td><td>124</td><td>136</td><td>29</td><td>11</td><td>9</td><td>33</td></tr>
+            <tr><td class="row-label">R5</td><td>283</td><td>119</td><td>134</td><td>31</td><td>13</td><td>7</td><td>35</td></tr>
+        </tbody>
+      </table>
+      <div class="figure-caption">
+        <strong>Table&nbsp;1.</strong> Fleiss&rsquo; &kappa; with the Landis&nbsp;&amp;&nbsp;Koch band, Krippendorff&rsquo;s &alpha; and the Friedman
+        test on the ordinal scores (Yes&nbsp;=&nbsp;3 &hellip; empty&nbsp;=&nbsp;0) per question, and the raw per-round totals behind the tests.
+        Cochran&rsquo;s&nbsp;Q on binary Include: Q&nbsp;=&nbsp;17.61, df&nbsp;=&nbsp;4, p&nbsp;=&nbsp;0.001.
+      </div>
+    </div>
+
+    <!-- ══════ Top 10 ══════ -->
+    <div class="section-title" id="top10">Top 10 Most Relevant Articles</div>
+    <div class="methodology">
+      <p>Ranked by the composite score defined in the <a href="./SCREENING-SHEET-PROMPT.md">screening prompt</a>:
+      <code>include_count&nbsp;&times;&nbsp;10 + avg_relevance&nbsp;&times;&nbsp;5 + rq_total + yes_count&nbsp;&times;&nbsp;2</code>,
+      computed over all five Claude Opus&nbsp;5.5 rounds. All ten were included by all five rounds (5/5).
+      The line under each reference gives the rating distribution per question over the five rounds; the key-contribution
+      column is the rater&rsquo;s own note from the first round.</p>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table class="source-table top10-table">
+        <thead>
+          <tr><th>#</th><th>Reference</th><th>Score</th><th>Include</th><th>Key contribution</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="src-num">1</td><td class="src-ref"><span class="src-authors">Kılıçaslan Y.; Karadeniz S.</span> (2026). <span class="src-title">Bridging the Reality Gap in Hyperstatic Mechanisms: Nonlinear Stribeck Friction Modeling and Virtual Certification via SiL Co-Simulation</span>. <em>Automation</em>. <a href="https://doi.org/10.3390/automation7040121" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S270 &middot; RQ1 5&nbsp;Yes; RQ2 3&nbsp;Yes, 2&nbsp;Partly; RQ3 2&nbsp;Partly, 3&nbsp;empty; RQ4 5&nbsp;Partly</div></td><td class="src-num">123</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">NX MCD/SIMIT/TIA SiL twin with Stribeck friction reproduced a real stall that static models missed and virtually certified the redesign.</td></tr>
+          <tr><td class="src-num">2</td><td class="src-ref"><span class="src-authors">Wolf J.; Carsch S.; Troll C.; Majschak J.-P.</span> (2020). <span class="src-title">Disturbance simulation in the packaging process of confectionary using virtual commissioning</span>. <em>Machines</em>. <a href="https://doi.org/10.3390/MACHINES8020019" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S333 &middot; RQ1 5&nbsp;Yes; RQ2 5&nbsp;Yes; RQ3 3&nbsp;Partly, 2&nbsp;Mentions; RQ4 5&nbsp;empty</div></td><td class="src-num">123</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Checks industrialPhysics friction and restitution accuracy against analytical values, then simulates seven packaging machine disturbances; limited by physics engine computing power.</td></tr>
+          <tr><td class="src-num">3</td><td class="src-ref"><span class="src-authors">Mănescu G.I.; Trășculescu A.-C.; Diță F.-A.; Coman D.; Petcu F.</span> (2026). <span class="src-title">Scalable Behavioral Inheritance and Reuse in Siemens NX Mechatronic Concept Designer</span>. <em>Applied Sciences (Switzerland)</em>. <a href="https://doi.org/10.3390/app16168211" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S211 &middot; RQ1 1&nbsp;Partly, 4&nbsp;Mentions; RQ2 5&nbsp;empty; RQ3 4&nbsp;Yes, 1&nbsp;Partly; RQ4 5&nbsp;Yes</div></td><td class="src-num">118</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Symmetry-based behaviour inheritance in NX MCD with SiL/MiL co-simulation cuts configuration effort by 88.9-100% and allows robot substitution.</td></tr>
+          <tr><td class="src-num">4</td><td class="src-ref"><span class="src-authors">Wang Y.; Liu X.; Yang Z.; Shi J.</span> (2026). <span class="src-title">Data Dictionary-Driven Automated Construction Method of OPC UA Information Model for High-End Electronic Equipment Production Lines</span>. <em>2026 6th International Conference on Computer, Control and Robotics, ICCCR 2026</em>. <a href="https://doi.org/10.1109/ICCCR69988.2026.11642741" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S038 &middot; RQ1 5&nbsp;empty; RQ2 5&nbsp;empty; RQ3 5&nbsp;Yes; RQ4 5&nbsp;Yes</div></td><td class="src-num">115</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Automated OPC UA information model generation from a data dictionary for a VC platform, cutting relative engineering time to a quarter.</td></tr>
+          <tr><td class="src-num">5</td><td class="src-ref"><span class="src-authors">Worm G.I.M.; Kelderman J.P.; Lapikas T.; Van Der Helm A.W.C.; Van Schagen K.M.; Rietveld L.C.</span> (2013). <span class="src-title">The use of process simulation models in virtual commissioning of process automation software in drinking water treatment plants</span>. <em>Water Science and Technology: Water Supply</em>. <a href="https://doi.org/10.2166/ws.2013.131" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S530 &middot; RQ1 5&nbsp;Yes; RQ2 5&nbsp;Yes; RQ3 5&nbsp;empty; RQ4 5&nbsp;empty</div></td><td class="src-num">115</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Experiment with 13 seeded errors shows basic parameter relations suffice versus detailed process models for FAT of automation software.</td></tr>
+          <tr><td class="src-num">6</td><td class="src-ref"><span class="src-authors">Duan M.; Xie Z.; Zhang X.; Li X.; Yuan J.</span> (2026). <span class="src-title">Virtual Commissioning and Simulation Method for Industrial Robots Based on Digital Twin Technology</span>. <em>Communications in Computer and Information Science</em>. <a href="https://doi.org/10.1007/978-981-95-6733-1_30" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S242 &middot; RQ1 4&nbsp;Yes, 1&nbsp;Partly; RQ2 5&nbsp;empty; RQ3 5&nbsp;empty; RQ4 5&nbsp;Yes</div></td><td class="src-num">112</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Robot DT with OPC UA hierarchical communication achieving millisecond virtual-physical synchronisation and 0.07 mm positioning accuracy.</td></tr>
+          <tr><td class="src-num">7</td><td class="src-ref"><span class="src-authors">Liang W.; Jia H.; Zhao X.; Li Y.</span> (2026). <span class="src-title">A PLC–Vision Bilateral Stage Consistency Verification Method for Virtual Commissioning of Discrete Assembly Lines</span>. <em>Machines</em>. <a href="https://doi.org/10.3390/machines14101159" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S289 &middot; RQ1 1&nbsp;Yes, 4&nbsp;Partly; RQ2 5&nbsp;Yes; RQ3 5&nbsp;empty; RQ4 3&nbsp;Partly, 2&nbsp;empty</div></td><td class="src-num">109</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Compares PLC-driven Unity stages with vision-detected physical stages; 140 tests including abnormal conditions all classified correctly.</td></tr>
+          <tr><td class="src-num">8</td><td class="src-ref"><span class="src-authors">Tucki K.; Rałowska K.; Puppel K.</span> (2026). <span class="src-title">A LEGO Brick Model as a Testbed for Nursery Automation: Controller Synchronisation and Cycle Time of an Automated Flower Bulb Planter</span>. <em>Applied Sciences (Switzerland)</em>. <a href="https://doi.org/10.3390/app162110818" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S222 &middot; RQ1 4&nbsp;Partly, 1&nbsp;empty; RQ2 5&nbsp;Yes; RQ3 5&nbsp;empty; RQ4 3&nbsp;Partly, 2&nbsp;Mentions</div></td><td class="src-num">106</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Max-plus model of a LEGO bulb planter with two synchronised controllers; VC confirms consistency and reveals a missing interlock.</td></tr>
+          <tr><td class="src-num">9</td><td class="src-ref"><span class="src-authors">Talkhestani B.A.; Braun D.; Schloegl W.; Weyrich M.</span> (2020). <span class="src-title">Qualitative and quantitative evaluation of reconfiguring an automation system using digital twin</span>. <em>Procedia CIRP</em>. <a href="https://doi.org/10.1016/j.procir.2020.03.014" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S294 &middot; RQ1 5&nbsp;empty; RQ2 5&nbsp;empty; RQ3 4&nbsp;Yes, 1&nbsp;Partly; RQ4 3&nbsp;Yes, 2&nbsp;Partly</div></td><td class="src-num">106</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">Anchor-Point-Method keeps the DT synchronised after commissioning; reconfiguration time reduced by up to 58%.</td></tr>
+          <tr><td class="src-num">10</td><td class="src-ref"><span class="src-authors">Schaper S.; Diebels K.; Ast A.; Verl A.</span> (2026). <span class="src-title">Llm-Based Multi-Agent System for Automatic Co-Simulation Model Generation in Virtual Commissioning of Machine Tools</span>. <em>IEEE International Conference on Emerging Technologies and Factory Automation, ETFA</em>. <a href="https://doi.org/10.1109/ETFA68377.2026.11725016" target="_blank" rel="noopener">DOI</a><div style="font-size:0.6875rem; color:var(--muted-foreground); margin-top:0.25rem">S388 &middot; RQ1 1&nbsp;Partly, 4&nbsp;Mentions; RQ2 5&nbsp;empty; RQ3 5&nbsp;Partly; RQ4 5&nbsp;Yes</div></td><td class="src-num">106</td><td class="src-num">5/5</td><td style="font-size:0.8125rem; font-weight:300; max-width:280px">LLM agents generate SSP co-simulation and STEP AP242 physics models for machine-tool VC from a knowledge graph; valid models on two modules, human refinement still needed.</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <!-- ══════ Sources ══════ -->
     <div class="section-title" id="sources">Source List (539 records)</div>
