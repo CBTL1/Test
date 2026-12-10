@@ -202,7 +202,6 @@ SUMPRODUCT, COUNTBLANK), so the counts follow the tab if a value is corrected.
   - Secondary studies are screened "Include" and shown in blue text: harvest their reference lists.
   - Records without an abstract were rated from the title only; check them by hand.
   - Declare AI-assisted screening in the Method section.
-  - Which must-retrieve papers from SEARCH-PROTOCOL.md these records miss.
 
 ## Step 6: reliability statistics (only when ROUNDS = 5)
 
@@ -262,7 +261,6 @@ question and the round-1 note.
   - The number of "Yes" ratings per question.
   - The duplicates that were found, and between which sources.
   - The records without an abstract.
-  - Which must-retrieve papers are missing from the records.
   - When ROUNDS = 5: Fleiss' κ for binary Include and for screening, the disagreement breakdown, Krippendorff's α
     per question, the Cochran's Q and Friedman results with the per-round totals, and the top 10.
 - Do not commit anything, and do not publish anything (the screening web page included). Abstracts from licensed
