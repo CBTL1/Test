@@ -1,0 +1,532 @@
+// UR5e + OnRobot 3FG15 pick-and-place demo. World frame: z up, metres; the table top is z = 0.
+// The robot's root group is UR's controller "base" frame (DH base), so kin.js poses are world poses minus ROBOT_Z.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ik, downPose, flangeFor, URDF, URDF_TOOL0, LIMITS } from './kin.js';
+
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const $ = (id) => document.getElementById(id);
+const PI = Math.PI;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+// ---------- cell layout ----------
+const ROBOT_Z = 0.012;                 // mounting plate under the robot
+const MOUNT = 0.0582;                  // 3FG15 mounting face, source +Y (metres)
+const TIP_Y = -0.094;                  // fingertip centre, source y
+const TCP_Z = MOUNT - TIP_Y;           // TCP 152 mm from the flange
+const RTIP = 0.0069;                   // fingertip radius
+const PIVOT_R = 0.030;                 // finger pivot radius (pin centre in the STEP)
+const CYL = { d: 0.05, h: 0.11, grip: 0.035 };
+const OPEN_W = CYL.d + 0.03;
+const RACK = { x: 0.40, y: -0.17, top: 0.02, pitch: 0.13 };
+const STAND = { x: 0.24, y: 0.34, top: 0.172 };
+const TRAVEL_Z = 0.40;
+const HOME = V(0.33, 0.04, 0.40);
+const SPEED = { jv: 1.4, ja: 3.5, lv: 0.35, la: 1.6, gv: 0.12 };
+const PARTS = [
+  { id: 'red', name: 'Red', color: '#d32f2f', slot: 0 },
+  { id: 'yellow', name: 'Yellow', color: '#f2b705', slot: 1 },
+  { id: 'green', name: 'Green', color: '#2e9e4f', slot: 2 },
+];
+const slotAt = (i) => ({ x: RACK.x, y: RACK.y + (i - 1) * RACK.pitch, z: RACK.top, where: `rack slot ${i + 1}`, loc: 'rack' });
+const standAt = () => ({ x: STAND.x, y: STAND.y, z: STAND.top, where: 'the stand', loc: 'stand' });
+const FILES = [['base', 358056], ['shoulder', 1797083], ['upperarm', 3082486], ['forearm', 1140937], ['wrist1', 1334663], ['wrist2', 1554839], ['wrist3', 66077]];
+const GLB = ['models/3fg15/3fg15.gltf.json', 1483490];
+
+// ---------- renderer, scene, camera ----------
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('loadTxt').textContent = 'This browser cannot show 3D (WebGL is off).'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentRotation.x = PI / 2;
+scene.environmentIntensity = 0.8;
+scene.fog = new THREE.Fog(0xe6ebee, 5, 12);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 40);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 0.25;
+controls.maxDistance = 4.5;
+controls.maxPolarAngle = PI * 0.49;
+controls.zoomToCursor = true;
+const VIEWS = {
+  overview: { pos: V(1.45, 1.15, 0.95), tgt: V(0.22, 0.02, 0.16) },
+  front: { pos: V(1.75, 0.05, 0.42), tgt: V(0.2, 0.02, 0.2) },
+  top: { pos: V(0.30, 0.02, 2.1), tgt: V(0.28, 0.02, 0) },
+};
+camera.position.copy(VIEWS.overview.pos);
+controls.target.copy(VIEWS.overview.tgt);
+
+new ResizeObserver(() => {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w / h < 0.9 ? 50 : 38;
+  camera.updateProjectionMatrix();
+}).observe(stage);
+
+function applyTheme() {
+  const c = new THREE.Color(getComputedStyle(stage).backgroundColor);
+  scene.background = c;
+  scene.fog.color.copy(c);
+}
+applyTheme();
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+// lights
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa3a8, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(1.3, 0.9, 2.4);
+sun.target.position.set(0.15, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1.1, right: 1.1, top: 1.1, bottom: -1.1, near: 0.5, far: 5 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.01;
+scene.add(sun, sun.target);
+
+// ---------- static cell ----------
+const mat = (color, roughness = 0.5, metalness = 0.1) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const M = { steel: mat(0xc9ced2, 0.32, 0.65), cab: mat(0x5d686e, 0.6, 0.15), dark: mat(0x2b3034, 0.55, 0.3), alu: mat(0xd7dbde, 0.3, 0.55), floor: mat(0xd5dadd, 0.9, 0), red: mat(0xae2721, 0.4, 0.1) };
+function box(w, d, h, m, x, y, z, parent = scene) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), m);
+  o.position.set(x, y, z);
+  o.castShadow = o.receiveShadow = true;
+  parent.add(o);
+  return o;
+}
+function lathe(points, m, x, y, z, seg = 48) {
+  const g = new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), seg);
+  g.rotateX(PI / 2);
+  const o = new THREE.Mesh(g, m);
+  o.position.set(x, y, z);
+  o.castShadow = o.receiveShadow = true;
+  scene.add(o);
+  return o;
+}
+const ring = (ri, ro, h) => [[ri, 0], [ro, 0], [ro, h - 0.002], [ro - 0.002, h], [ri, h], [ri, 0]];
+const disc = (r, h, c = 0.002) => [[0, 0], [r, 0], [r, h - c], [r - c, h], [0, h]];
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(7, 64), M.floor);
+floor.position.z = -0.86;
+floor.receiveShadow = true;
+scene.add(floor);
+box(1.36, 1.04, 0.04, M.steel, 0.17, 0, -0.02);
+box(1.28, 0.96, 0.8, M.cab, 0.17, 0, -0.44);
+box(1.22, 0.9, 0.02, M.dark, 0.17, 0, -0.85);
+box(0.004, 0.96, 0.03, M.red, 0.812, 0, -0.08);
+box(0.21, 0.21, ROBOT_Z, M.dark, 0, 0, ROBOT_Z / 2);
+// rack: plate, three holders and colour marks
+box(0.15, 0.40, RACK.top, M.alu, RACK.x, RACK.y, RACK.top / 2);
+PARTS.forEach((p, i) => {
+  const s = slotAt(i);
+  lathe(ring(0.0262, 0.034, 0.025), M.dark, s.x, s.y, RACK.top);
+  lathe(disc(0.009, 0.0015, 0.0005), mat(p.color, 0.45), s.x + 0.056, s.y, RACK.top);
+});
+// stand: foot, column, plate, red cup
+lathe(disc(0.075, 0.012), M.dark, STAND.x, STAND.y, 0);
+lathe(disc(0.032, STAND.top - 0.022 - 0.012, 0), M.alu, STAND.x, STAND.y, 0.012);
+lathe(disc(0.06, 0.022), M.alu, STAND.x, STAND.y, STAND.top - 0.022);
+lathe(ring(0.0262, 0.034, 0.02), M.red, STAND.x, STAND.y, STAND.top);
+
+// cylinders
+const cylGeo = new THREE.LatheGeometry([[0, 0], [CYL.d / 2 - 0.003, 0], [CYL.d / 2, 0.003], [CYL.d / 2, CYL.h - 0.003], [CYL.d / 2 - 0.003, CYL.h], [0, CYL.h]].map(([r, h]) => new THREE.Vector2(r, h)), 64);
+cylGeo.rotateX(PI / 2);
+const parts = PARTS.map((p) => {
+  const mesh = new THREE.Mesh(cylGeo, new THREE.MeshPhysicalMaterial({ color: p.color, roughness: 0.3, metalness: 0.05, clearcoat: 0.7, clearcoatRoughness: 0.18 }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  const s = slotAt(p.slot);
+  mesh.position.set(s.x, s.y, s.z);
+  mesh.userData.part = p.id;
+  scene.add(mesh);
+  return { ...p, mesh, loc: 'rack' };
+});
+
+// ---------- robot (UR5e, ur_description chain) ----------
+function frame(xyz = [0, 0, 0], rpy = [0, 0, 0]) {
+  const g = new THREE.Group();
+  g.position.fromArray(xyz);
+  g.rotation.set(rpy[0], rpy[1], rpy[2], 'ZYX');
+  return g;
+}
+const LINKS = [
+  ['base', [0, 0, 0], [0, 0, PI]], ['shoulder', [0, 0, 0], [0, 0, PI]],
+  ['upperarm', [0, 0, 0.138], [PI / 2, 0, -PI / 2]], ['forearm', [0, 0, 0.007], [PI / 2, 0, -PI / 2]],
+  ['wrist1', [0, 0, -0.127], [PI / 2, 0, 0]], ['wrist2', [0, 0, -0.0997], [0, 0, 0]],
+  ['wrist3', [0, -0.0005, -0.0989], [PI / 2, 0, 0]],
+];
+const robot = new THREE.Group();
+robot.position.z = ROBOT_Z;
+scene.add(robot);
+const vis = [frame(LINKS[0][1], LINKS[0][2])];
+robot.add(vis[0]);
+const joints = [];
+let parent = robot;
+URDF.forEach((j, i) => {
+  const o = frame(j.xyz, j.rpy);
+  parent.add(o);
+  const jg = new THREE.Group();
+  o.add(jg);
+  joints.push(jg);
+  const v = frame(LINKS[i + 1][1], LINKS[i + 1][2]);
+  jg.add(v);
+  vis.push(v);
+  parent = jg;
+});
+const flange = frame([0, 0, 0], URDF_TOOL0[0].rpy);
+parent.add(flange);
+const tool0 = frame([0, 0, 0], URDF_TOOL0[1].rpy);
+flange.add(tool0);
+const tcp = new THREE.Object3D();
+tcp.position.z = TCP_Z;
+tool0.add(tcp);
+
+const flangeAt = (p, yaw) => flangeFor(downPose(p.x, p.y, p.z - ROBOT_Z, yaw), TCP_Z);
+const yawAt = (p) => Math.atan2(p.y, p.x);
+const ikAt = (p, seed) => ik(flangeAt(p, yawAt(p)), seed);
+const state = { q: ikAt(HOME, [2.76, -1.91, 1.63, -1.29, -1.57, -1.95]), w: 0.10 };
+const setJoints = (q) => q.forEach((v, i) => { joints[i].rotation.z = v; });
+setJoints(state.q);
+
+// ---------- loading ----------
+const got = new Map();
+const total = FILES.reduce((s, f) => s + f[1], GLB[1]);
+let pending = FILES.length + 1;
+const progress = (url) => (e) => { got.set(url, e.loaded); $('loadBar').style.width = `${Math.min(100, (100 * [...got.values()].reduce((a, b) => a + b, 0)) / total)}%`; };
+function loaded() {
+  if (--pending) return;
+  $('load').style.opacity = 0;
+  setTimeout(() => $('load').remove(), 600);
+  setPill();
+}
+function failed(url) { $('loadTxt').textContent = `Could not load ${url}. Serve this folder over http(s), not as a file.`; }
+function shade(root, convert) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    if (convert) {
+      const one = (m) => new THREE.MeshStandardMaterial({ color: m.color ? m.color.clone() : 0xcccccc, roughness: /black/i.test(m.name) ? 0.6 : 0.38, metalness: /grey/i.test(m.name) ? 0.35 : 0.1 });
+      o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+    }
+  });
+}
+const dae = new ColladaLoader();
+FILES.forEach(([f], i) => {
+  const url = `models/ur5e/${f}.xml`;
+  dae.load(url, (c) => { c.scene.rotation.set(0, 0, 0); shade(c.scene, true); vis[i].add(c.scene); loaded(); }, progress(url), () => failed(url));
+});
+
+// ---------- gripper (OnRobot 3FG15 from STEP) ----------
+const pivots = [];
+let fingerL = 0.0445;
+new GLTFLoader().load(GLB[0], (g) => {
+  const root = g.scene;
+  shade(root, false);
+  root.updateMatrixWorld(true);
+  const centre = (o) => new THREE.Box3().setFromObject(o).getCenter(V());
+  const tips = [1, 2, 3].map((i) => root.getObjectByName(`104222#${i}`)).filter(Boolean);
+  [1, 2, 3].map((i) => root.getObjectByName(`104108#${i}`)).filter(Boolean).forEach((arm) => {
+    const a = centre(arm);
+    const ang = Math.atan2(a.z, a.x);
+    const tip = tips.reduce((best, t) => { const c = centre(t); const d = Math.abs(Math.atan2(Math.sin(Math.atan2(c.z, c.x) - ang), Math.cos(Math.atan2(c.z, c.x) - ang))); return d < best.d ? { t, d, c } : best; }, { d: 9 });
+    const c = tip.c || a;
+    const r = Math.hypot(c.x, c.z);
+    fingerL = r - PIVOT_R;
+    const pivot = new THREE.Group();
+    pivot.position.set((c.x / r) * PIVOT_R, 0, (c.z / r) * PIVOT_R);
+    root.add(pivot);
+    pivot.updateMatrixWorld(true);
+    pivot.attach(arm);
+    if (tip.t) pivot.attach(tip.t);
+    pivots.push(pivot);
+  });
+  const grip = new THREE.Group();
+  grip.rotation.x = -PI / 2;
+  grip.position.z = MOUNT;
+  grip.add(root);
+  tool0.add(grip);
+  setWidth(state.w);
+  loaded();
+}, progress(GLB[0]), () => failed(GLB[0]));
+
+const W_MAX = () => 2 * (PIVOT_R + fingerL - RTIP);
+function setWidth(w) {
+  const d = w / 2 + RTIP;
+  const c = (d * d - PIVOT_R ** 2 - fingerL ** 2) / (2 * PIVOT_R * fingerL);
+  const th = Math.acos(Math.max(-1, Math.min(1, c)));
+  pivots.forEach((p) => { p.rotation.y = th; });
+}
+
+// ---------- motion engine ----------
+function trap(D, v, a) {
+  if (D < 1e-9) return { T: 0, s: () => 1 };
+  let ta = v / a;
+  const da = 0.5 * a * ta * ta;
+  if (2 * da >= D) {
+    ta = Math.sqrt(D / a);
+    const T = 2 * ta;
+    return { T, s: (t) => (t < ta ? 0.5 * a * t * t : D - 0.5 * a * (T - t) ** 2) / D };
+  }
+  const tc = (D - 2 * da) / v, T = 2 * ta + tc;
+  return { T, s: (t) => (t < ta ? 0.5 * a * t * t : t < ta + tc ? da + v * (t - ta) : D - 0.5 * a * (T - t) ** 2) / D };
+}
+
+const run = { queue: [], cur: null, held: false, fault: null, job: null, auto: false, speed: 1 };
+let plan;
+function begin(title) { plan = { q: state.q.slice(), w: state.w, p: tcpWorld(), segs: [], steps: [], title }; }
+function seg(s, label) { if (label) { plan.steps.push(label); s.step = plan.steps.length - 1; } plan.segs.push(s); }
+function moveJ(p, label) {
+  const q1 = ikAt(p, plan.q);
+  if (!q1) throw new Error(`Out of reach: ${label}`);
+  const pr = trap(Math.max(...q1.map((v, i) => Math.abs(v - plan.q[i]))), SPEED.jv, SPEED.ja);
+  seg({ k: 'j', q0: plan.q, q1, ...pr }, label);
+  plan.q = q1;
+  plan.p = p.clone();
+}
+function moveL(p, label) {
+  const yaw = yawAt(plan.p);
+  const q1 = ik(flangeAt(p, yaw), plan.q);
+  if (!q1) throw new Error(`Out of reach: ${label}`);
+  const pr = trap(p.distanceTo(plan.p), SPEED.lv, SPEED.la);
+  seg({ k: 'l', p0: plan.p.clone(), p1: p.clone(), yaw, ...pr }, label);
+  plan.q = q1;
+  plan.p = p.clone();
+}
+function grip(w, label, hold = 0) {
+  const pr = trap(Math.abs(w - plan.w), SPEED.gv, 1.2);
+  seg({ k: 'g', w0: plan.w, w1: w, T: pr.T + hold, s: (t) => pr.s(Math.min(t, pr.T)) }, label);
+  plan.w = w;
+}
+const act = (fn) => seg({ k: 'do', T: 0, fn });
+const wait = (T, label) => seg({ k: 'wait', T }, label);
+
+function transfer(part, from, to) {
+  const above = (s, z) => V(s.x, s.y, z);
+  const name = part.name.toLowerCase();
+  moveJ(above(from, TRAVEL_Z), `Move above ${name} at ${from.where}`);
+  if (Math.abs(plan.w - OPEN_W) > 1e-4) grip(OPEN_W, 'Open fingers to Ø80 mm');
+  moveL(above(from, from.z + CYL.h - CYL.grip), 'Descend to grip height');
+  grip(CYL.d, `Grip Ø${CYL.d * 1000} mm, 40 N`, 0.15);
+  act(() => { tcp.attach(part.mesh); part.loc = 'gripper'; });
+  moveL(above(from, TRAVEL_Z), 'Lift clear');
+  moveJ(above(to, TRAVEL_Z), `Carry ${name} to ${to.where}`);
+  moveL(above(to, to.z + CYL.h - CYL.grip), 'Lower onto seat');
+  grip(OPEN_W, 'Release');
+  act(() => { scene.attach(part.mesh); part.mesh.position.set(to.x, to.y, to.z); part.mesh.rotation.set(0, 0, 0); part.loc = to.loc; });
+  moveL(above(to, TRAVEL_Z), 'Retract');
+}
+function start(build) {
+  if (run.job || run.fault) return;
+  try { build(); } catch (e) { fault(e.message); return; }
+  moveJ(HOME, 'Return to ready position');
+  run.job = { title: plan.title, steps: plan.steps, T: plan.segs.reduce((s, x) => s + x.T, 0), t: 0 };
+  run.queue = plan.segs;
+  $('progBar').style.width = '0%';
+  renderSteps();
+  refresh();
+}
+function placeOnStand(part) {
+  start(() => {
+    begin(`${part.name} to stand`);
+    const on = parts.find((p) => p.loc === 'stand');
+    if (on === part) return;
+    if (on) transfer(on, standAt(), slotAt(on.slot));
+    transfer(part, slotAt(part.slot), standAt());
+  });
+}
+function returnToRack() {
+  const on = parts.find((p) => p.loc === 'stand');
+  if (on) start(() => { begin(`${on.name} to rack`); transfer(on, standAt(), slotAt(on.slot)); });
+}
+function command(part) { if (part.loc === 'stand') returnToRack(); else placeOnStand(part); }
+function nextAuto() {
+  const i = parts.findIndex((p) => p.loc === 'stand');
+  placeOnStand(parts[(i + 1) % parts.length]);
+}
+function fault(msg) { run.fault = msg; run.queue = []; run.cur = null; run.job = null; $('now').textContent = `Fault: ${msg}`; setPill(); }
+
+function step(dt) {
+  if (run.held || run.fault || !run.job) return;
+  let budget = dt * run.speed;
+  for (;;) {
+    if (!run.cur) {
+      if (!run.queue.length) break;
+      run.cur = run.queue.shift();
+      run.cur.t = 0;
+      if (run.cur.step !== undefined) showStep(run.cur.step);
+    }
+    const c = run.cur;
+    const use = Math.min(budget, c.T - c.t);
+    c.t += use;
+    budget -= use;
+    run.job.t += use;
+    const s = c.T ? c.s ? c.s(c.t) : c.t / c.T : 1;
+    if (c.k === 'j') state.q = c.q0.map((v, i) => v + (c.q1[i] - v) * s);
+    else if (c.k === 'l') {
+      const p = c.p0.clone().lerp(c.p1, s);
+      const q = ik(flangeAt(p, c.yaw), state.q);
+      if (!q) { fault('Linear move left the reachable workspace'); return; }
+      state.q = q;
+    } else if (c.k === 'g') state.w = c.w0 + (c.w1 - c.w0) * s;
+    if (c.t < c.T - 1e-12) break; // time used up inside this segment
+    if (c.k === 'do') c.fn();
+    run.cur = null;
+  }
+  setJoints(state.q);
+  setWidth(state.w);
+  $('progBar').style.width = `${(100 * run.job.t) / run.job.T}%`;
+  if (!run.cur && !run.queue.length) finish();
+}
+function finish() {
+  $('progBar').style.width = '100%';
+  $('cycleOut').textContent = `${run.job.title}, ${run.job.T.toFixed(1)} s at 100 %`;
+  run.job = null;
+  $('now').textContent = run.auto ? 'Next cylinder in a moment' : 'Done. Choose a cylinder.';
+  $('stepNo').textContent = 'Idle';
+  [...$('steps').children].forEach((li) => { li.className = 'done'; });
+  refresh();
+  if (run.auto) autoTimer = 0.9;
+}
+let autoTimer = -1;
+
+// ---------- HMI ----------
+const tcpWorld = () => tcp.getWorldPosition(V());
+$('parts').innerHTML = parts.map((p) => `<button type="button" class="part" id="part-${p.id}" style="--c:${p.color}"><span class="can"></span><b>${p.name}</b><small></small><em></em></button>`).join('');
+parts.forEach((p) => $(`part-${p.id}`).addEventListener('click', () => { run.auto = false; command(p); refresh(); }));
+$('ret').addEventListener('click', () => { run.auto = false; returnToRack(); refresh(); });
+$('auto').addEventListener('click', () => { run.auto = !run.auto; if (run.auto && !run.job) nextAuto(); refresh(); });
+$('hold').addEventListener('click', () => {
+  if (run.fault) { run.fault = null; $('now').textContent = 'Fault cleared.'; refresh(); return; }
+  run.held = !run.held;
+  refresh();
+});
+$('speed').addEventListener('input', (e) => { run.speed = e.target.value / 100; $('speedOut').textContent = `${e.target.value} %`; });
+
+const JN = ['Base', 'Shoulder', 'Elbow', 'Wrist 1', 'Wrist 2', 'Wrist 3'];
+$('joints').innerHTML = JN.map((n, i) => `<span>${n}</span><div class="jbar"><i id="jb${i}"></i></div><output id="jv${i}"></output>`).join('');
+
+function setPill() {
+  const s = run.fault ? 'fault' : run.held ? 'held' : run.job ? 'execute' : 'idle';
+  const el = $('state');
+  el.dataset.s = s;
+  el.textContent = { fault: 'Fault', held: 'Held', execute: run.auto ? 'Execute, auto' : 'Execute', idle: run.auto ? 'Idle, auto' : 'Idle' }[s];
+}
+function refresh() {
+  const busy = !!run.job || !!run.fault;
+  parts.forEach((p) => {
+    const b = $(`part-${p.id}`);
+    b.dataset.loc = p.loc;
+    b.disabled = busy;
+    b.querySelector('small').textContent = p.loc === 'rack' ? `In rack, slot ${p.slot + 1}` : p.loc === 'stand' ? 'On the stand' : 'In the gripper';
+    b.querySelector('em').textContent = busy ? '' : p.loc === 'stand' ? 'Return to rack' : 'Place on stand';
+  });
+  $('ret').disabled = busy || !parts.some((p) => p.loc === 'stand');
+  $('auto').setAttribute('aria-pressed', run.auto);
+  $('hold').setAttribute('aria-pressed', run.held);
+  $('hold').textContent = run.fault ? 'Reset' : run.held ? 'Resume' : 'Hold';
+  $('hold').disabled = !run.job && !run.fault && !run.held;
+  setPill();
+}
+function renderSteps() {
+  const ol = $('steps');
+  ol.innerHTML = '';
+  run.job.steps.forEach((s) => { const li = document.createElement('li'); li.textContent = s; ol.append(li); });
+}
+function showStep(i) {
+  const lis = [...$('steps').children];
+  lis.forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'on' : ''; });
+  lis[i]?.scrollIntoView({ block: 'nearest' });
+  $('now').textContent = run.job.steps[i];
+  $('stepNo').textContent = `Step ${i + 1} of ${run.job.steps.length}`;
+}
+const deg = (r) => `${((r * 180) / PI).toFixed(1)}°`;
+function readouts() {
+  state.q.forEach((v, i) => {
+    const f = Math.max(-1, Math.min(1, v / LIMITS[i])) * 50;
+    const b = $(`jb${i}`);
+    b.style.left = `${50 + Math.min(0, f)}%`;
+    b.style.width = `${Math.abs(f)}%`;
+    $(`jv${i}`).textContent = deg(v);
+  });
+  const p = tcpWorld();
+  $('tcpOut').textContent = `${(p.x * 1000).toFixed(0)}, ${(p.y * 1000).toFixed(0)}, ${((p.z - ROBOT_Z) * 1000).toFixed(0)} mm`;
+  const held = parts.some((x) => x.loc === 'gripper');
+  $('gripOut').textContent = `${(state.w * 1000).toFixed(1)} mm${held ? ', part held' : ''}`;
+}
+
+// ---------- camera views, follow, tap-to-command ----------
+let tween = null, follow = false;
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+  const v = VIEWS[b.dataset.view];
+  tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: v.pos, t1: v.tgt };
+  setFollow(false);
+  document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+}));
+function setFollow(on) { follow = on; $('follow').setAttribute('aria-pressed', on); }
+$('follow').addEventListener('click', () => {
+  setFollow(!follow);
+  if (follow) {
+    const t = tcpWorld();
+    tween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: t.clone().add(V(0.55, 0.45, 0.25)), t1: t };
+    document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', false));
+  }
+});
+controls.addEventListener('start', () => {
+  tween = null;
+  $('hint').style.opacity = 0;
+  document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', false));
+});
+const ray = new THREE.Raycaster();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 || performance.now() - down.t > 450) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = ray.intersectObjects(parts.map((p) => p.mesh), false)[0];
+  const part = hit && parts.find((p) => p.mesh === hit.object);
+  if (part && part.loc !== 'gripper' && !run.job && !run.fault) { run.auto = false; command(part); refresh(); }
+});
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let uiT = 0;
+const lastTcp = tcpWorld();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  step(dt);
+  if (autoTimer > 0 && !run.held) { autoTimer -= dt; if (autoTimer <= 0) { autoTimer = -1; if (run.auto) nextAuto(); } }
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 0.9);
+    const e = tween.t < 0.5 ? 2 * tween.t ** 2 : 1 - (-2 * tween.t + 2) ** 2 / 2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.t0, tween.t1, e);
+    if (tween.t >= 1) tween = null;
+  }
+  const t = tcpWorld();
+  if (follow && !tween) { const d = t.clone().sub(lastTcp); camera.position.add(d); controls.target.add(d); }
+  lastTcp.copy(t);
+  controls.update();
+  renderer.render(scene, camera);
+  if ((uiT += dt) > 0.1) { uiT = 0; readouts(); }
+});
+refresh();
+readouts();
+window.demo = { run, state, parts, plan: () => plan, step, camera, controls, tcpWorld }; // for inspection from the browser console
+console.info('3FG15 stroke model: max contact diameter', (W_MAX() * 1000).toFixed(0), 'mm');
