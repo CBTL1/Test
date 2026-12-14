@@ -1,0 +1,279 @@
+// EM01 robot cell: Resetting, Execute and the robot CM call. Version 0.1.0.
+// The state machine, mode and event blocks are not part of this package; these blocks take the state as
+// inputs and report state complete (SC) through ST_Em01Cell.
+// PLC is master: every robot movement is a robot case started here. Sequences are command driven:
+// a job is planned from the operator's command and the tracked part locations, never from a sensor alone.
+// Import after 01_Types.scl and 02_FB_RobotFanuc.scl.
+
+FUNCTION_BLOCK "EM01_A50_CmRobot"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      stFromRobot : "ST_FanucRobotIn";
+      bNetworkOk : Bool;
+      bHeldState : Bool;                  // EM01 in HOLDING / HELD
+   END_VAR
+   VAR_IN_OUT
+      stToRobot : "ST_FanucRobotOut";
+      stCell : "ST_Em01Cell";
+   END_VAR
+   VAR
+      fbRobot : "FB_RobotFanuc";
+   END_VAR
+
+BEGIN
+   #fbRobot(bEnable := #stCell.bRobotEnable,
+            bExecute := #stCell.bRobotExecute,
+            iCase := #stCell.iRobotCase,
+            iParam := #stCell.iRobotParam,
+            bHold := #bHeldState OR #stCell.bRobotHold,
+            bReset := #stCell.bRobotReset,
+            bNetworkOk := #bNetworkOk,
+            nEmCm := 101,
+            mCaseTimeout := T#30S,
+            stFromRobot := #stFromRobot,
+            stToRobot := #stToRobot);
+   #stCell.bRobotReady := #fbRobot.bReady;
+   #stCell.bRobotBusy := #fbRobot.bBusy;
+   #stCell.bRobotDone := #fbRobot.bDone;
+   #stCell.bRobotError := #fbRobot.bError;
+   #stCell.iRobotResult := #fbRobot.iResult;
+   #stCell.iRobotStep := #fbRobot.iStep;
+   #stCell.iRobotEventId := #fbRobot.iEventId;
+   #stCell.bPartInGripper := #stFromRobot.bPartInGripper;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "EM01_A10_Resetting"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      bResettingState : Bool;             // EM01 in RESETTING
+   END_VAR
+   VAR_IN_OUT
+      stCell : "ST_Em01Cell";
+      stHmi : "ST_Em01Hmi";
+   END_VAR
+   VAR
+      nStep : Int;
+      tPulse : TON_TIME;
+      i : Int;
+      bKnown : Bool;
+   END_VAR
+   VAR CONSTANT
+      iCASE_INIT : Int := 1;
+      iEVT_PART_IN_GRIPPER : DInt := 10002;   // 010002 A: part in the gripper at reset: remove it, then reset
+      iEVT_LOC_UNKNOWN : DInt := 10003;       // 010003 W: part locations unknown: put all parts in their slots and confirm
+      iEVT_INIT_FAILED : DInt := 10004;       // 010004 A: robot initialisation failed (gripper)
+   END_VAR
+
+BEGIN
+   IF NOT #bResettingState THEN
+      #nStep := 0;
+      #stCell.bResetDone := FALSE;
+      RETURN;
+   END_IF;
+
+   #tPulse(IN := #nStep = 10, PT := T#500MS);
+   CASE #nStep OF
+      0:   // robot program on, robot CM reset
+         #stCell.bRobotEnable := TRUE;
+         #stCell.bRobotExecute := FALSE;
+         #stCell.bRobotReset := TRUE;
+         #stCell.iSeqEventId := 0;
+         #nStep := 10;
+      10:
+         IF #tPulse.Q THEN
+            #stCell.bRobotReset := FALSE;
+            #nStep := 20;
+         END_IF;
+      20:   // case 1: open the gripper, go home
+         IF #stCell.bRobotReady THEN
+            #stCell.iRobotCase := #iCASE_INIT;
+            #stCell.iRobotParam := 0;
+            #stCell.bRobotExecute := TRUE;
+            #nStep := 30;
+         END_IF;
+      30:
+         IF #stCell.bRobotDone THEN
+            #stCell.bRobotExecute := FALSE;
+            IF #stCell.iRobotResult = 1 THEN
+               #nStep := 40;
+            ELSIF #stCell.iRobotResult = 3 THEN
+               #stCell.iSeqEventId := #iEVT_PART_IN_GRIPPER;
+               #nStep := 90;
+            ELSE
+               #stCell.iSeqEventId := #iEVT_INIT_FAILED;
+               #nStep := 90;
+            END_IF;
+         END_IF;
+      40:   // the gripper is empty now: every part must be in the rack or on the stand
+         #bKnown := TRUE;
+         FOR #i := 1 TO 3 DO
+            IF #stCell.iRgPartLoc[#i] <> 1 AND #stCell.iRgPartLoc[#i] <> 2 THEN
+               #bKnown := FALSE;
+            END_IF;
+         END_FOR;
+         IF #stHmi.bConfirmPartsInRack THEN
+            #stHmi.bConfirmPartsInRack := FALSE;
+            FOR #i := 1 TO 3 DO
+               #stCell.iRgPartLoc[#i] := 1;
+            END_FOR;
+            #bKnown := TRUE;
+         END_IF;
+         IF #bKnown THEN
+            #stCell.iSeqEventId := 0;
+            #stCell.bResetDone := TRUE;  // SC: state machine goes IDLE
+            #nStep := 50;
+         ELSE
+            #stCell.iSeqEventId := #iEVT_LOC_UNKNOWN;
+         END_IF;
+      50, 90:   // done, or waiting for the state machine (abort / clear)
+         ;
+   END_CASE;
+END_FUNCTION_BLOCK
+
+FUNCTION_BLOCK "EM01_A12_Execute"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      bExecuteState : Bool;               // EM01 in EXECUTE
+   END_VAR
+   VAR_IN_OUT
+      stCell : "ST_Em01Cell";
+      stHmi : "ST_Em01Hmi";
+   END_VAR
+   VAR
+      nStep : Int;                        // 0 idle, 10 request case, 20 wait done, 30 next, 90 fault
+      iRgJobCase : Array[1..5] of Int;
+      iRgJobParam : Array[1..5] of Int;
+      nJobLen : Int;
+      nJobIdx : Int;
+      iCmd : Int;                         // 1..3 place part n on the stand, 4 return to rack
+      iOnStand : Int;
+      iInGripper : Int;
+      i : Int;
+      tAuto : TON_TIME;
+      tJob : TON_TIME;
+   END_VAR
+   VAR CONSTANT
+      iCASE_PICK_RACK : Int := 10;
+      iCASE_PLACE_STAND : Int := 20;
+      iCASE_PICK_STAND : Int := 30;
+      iCASE_PLACE_RACK : Int := 40;
+      iCASE_HOME : Int := 90;
+      iEVT_CASE_FAILED : DInt := 10001;   // 010001 A: robot case failed (part not gripped or gripper did not open)
+      iEVT_CASE_REJECTED : DInt := 10005; // 010005 A: robot rejected the case (unknown case or bad parameter)
+      iEVT_ROBOT_ERROR : DInt := 10006;   // 010006 A: robot CM error during a job (see the CM event 0101xx)
+   END_VAR
+
+BEGIN
+   #tAuto(IN := #nStep = 0 AND #bExecuteState AND #stHmi.bAutoCycle, PT := T#1S);
+   #tJob(IN := #nStep > 0 AND #nStep < 90, PT := T#1H);
+
+   IF #stCell.bRobotError AND #nStep > 0 AND #nStep < 90 THEN
+      #stCell.bRobotExecute := FALSE;
+      #stCell.iSeqEventId := #iEVT_ROBOT_ERROR;
+      #nStep := 90;
+   END_IF;
+
+   CASE #nStep OF
+      0:   // idle: plan a job from one operator command (or the auto cycle) and the tracked part locations
+         #stCell.bRobotExecute := FALSE;
+         #iCmd := 0;
+         FOR #i := 1 TO 3 DO
+            IF #stHmi.bRgPlaceOnStand[#i] THEN
+               #stHmi.bRgPlaceOnStand[#i] := FALSE;
+               #iCmd := #i;
+               #stHmi.bAutoCycle := FALSE;
+            END_IF;
+         END_FOR;
+         IF #stHmi.bReturnToRack THEN
+            #stHmi.bReturnToRack := FALSE;
+            #iCmd := 4;
+            #stHmi.bAutoCycle := FALSE;
+         END_IF;
+         #iOnStand := 0;
+         FOR #i := 1 TO 3 DO
+            IF #stCell.iRgPartLoc[#i] = 2 THEN
+               #iOnStand := #i;
+            END_IF;
+         END_FOR;
+         IF #iCmd = 0 AND #tAuto.Q THEN
+            #iCmd := #iOnStand MOD 3 + 1;    // red, yellow, green, red ...
+         END_IF;
+         IF NOT #bExecuteState THEN
+            #iCmd := 0;
+         END_IF;
+
+         #nJobLen := 0;
+         IF (#iCmd >= 1 AND #iCmd <= 3 AND #iCmd <> #iOnStand) OR (#iCmd = 4 AND #iOnStand > 0) THEN
+            IF #iOnStand > 0 THEN            // swap: the part on the stand goes back to its own slot first
+               #nJobLen := #nJobLen + 1; #iRgJobCase[#nJobLen] := #iCASE_PICK_STAND; #iRgJobParam[#nJobLen] := 0;
+               #nJobLen := #nJobLen + 1; #iRgJobCase[#nJobLen] := #iCASE_PLACE_RACK; #iRgJobParam[#nJobLen] := #iOnStand;
+            END_IF;
+            IF #iCmd <= 3 THEN
+               #nJobLen := #nJobLen + 1; #iRgJobCase[#nJobLen] := #iCASE_PICK_RACK; #iRgJobParam[#nJobLen] := #iCmd;
+               #nJobLen := #nJobLen + 1; #iRgJobCase[#nJobLen] := #iCASE_PLACE_STAND; #iRgJobParam[#nJobLen] := 0;
+            END_IF;
+            #nJobLen := #nJobLen + 1; #iRgJobCase[#nJobLen] := #iCASE_HOME; #iRgJobParam[#nJobLen] := 0;
+            #nJobIdx := 1;
+            #nStep := 10;
+         END_IF;
+
+      10:   // request the next case
+         IF #stCell.bRobotReady THEN
+            #stCell.iRobotCase := #iRgJobCase[#nJobIdx];
+            #stCell.iRobotParam := #iRgJobParam[#nJobIdx];
+            #stCell.bRobotExecute := TRUE;
+            #nStep := 20;
+         END_IF;
+
+      20:   // result: update the part tracking only for what the robot reports as done
+         IF #stCell.bRobotDone THEN
+            #stCell.bRobotExecute := FALSE;
+            IF #stCell.iRobotResult = 1 THEN
+               #iInGripper := 0;
+               FOR #i := 1 TO 3 DO
+                  IF #stCell.iRgPartLoc[#i] = 3 THEN
+                     #iInGripper := #i;
+                  END_IF;
+               END_FOR;
+               CASE #stCell.iRobotCase OF
+                  10:   // picked from slot n: part n is in the gripper
+                     #stCell.iRgPartLoc[#stCell.iRobotParam] := 3;
+                  20:   // placed on the stand
+                     IF #iInGripper > 0 THEN #stCell.iRgPartLoc[#iInGripper] := 2; END_IF;
+                  30:   // picked from the stand
+                     IF #iOnStand > 0 THEN #stCell.iRgPartLoc[#iOnStand] := 3; END_IF;
+                  40:   // placed in slot n
+                     IF #iInGripper > 0 THEN #stCell.iRgPartLoc[#iInGripper] := 1; END_IF;
+               END_CASE;
+               #nStep := 30;
+            ELSIF #stCell.iRobotResult = 4 OR #stCell.iRobotResult = 5 THEN
+               #stCell.iSeqEventId := #iEVT_CASE_REJECTED;
+               #nStep := 90;
+            ELSE
+               #stCell.iSeqEventId := #iEVT_CASE_FAILED;
+               #nStep := 90;
+            END_IF;
+         END_IF;
+
+      30:   // wait for the CM to finish the handshake, then the next case or the end of the job
+         IF NOT #stCell.bRobotDone THEN
+            #nJobIdx := #nJobIdx + 1;
+            IF #nJobIdx > #nJobLen THEN
+               #stCell.mLastJob := #tJob.ET;
+               #nStep := 0;
+            ELSE
+               #nStep := 10;
+            END_IF;
+         END_IF;
+
+      90:   // fault: the event stops EM01 (ABORTING); Clearing and Resetting bring the cell back
+         #stCell.bRobotExecute := FALSE;
+         IF NOT #bExecuteState THEN
+            #nStep := 0;
+         END_IF;
+   END_CASE;
+   #stCell.iSeqStep := #nStep;
+END_FUNCTION_BLOCK

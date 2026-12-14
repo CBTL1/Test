@@ -1,0 +1,125 @@
+/PROG  SETUPCEL
+/ATTR
+OWNER		= MNEDITOR;
+COMMENT		= "Setup frames tool PR";
+PROG_SIZE	= 0;
+CREATE		= DATE 26-12-14  TIME 12:00:00;
+MODIFIED	= DATE 26-12-14  TIME 12:00:00;
+FILE_NAME	= ;
+VERSION		= 0;
+LINE_COUNT	= 0;
+MEMORY_SIZE	= 0;
+PROTECT		= READ_WRITE;
+TCD:  STACK_SIZE	= 0,
+      TASK_PRIORITY	= 50,
+      TIME_SLICE	= 0,
+      BUSY_LAMP_OFF	= 0,
+      ABORT_REQUEST	= 0,
+      PAUSE_REQUEST	= 0;
+DEFAULT_GROUP	= 1,*,*,*,*;
+CONTROL_CODE	= 00000000 00000000;
+/APPL
+/MN
+   1:  ! Setup: frames, tool, PRs ;
+   2:  ! Version 0.1.0 ;
+   3:  ! M-10iD/12, R-30iB Plus ;
+   4:  ! Run ONCE at commissioning, in ;
+   5:  ! T1, robot at a safe pose with ;
+   6:  ! the tool pointing down (PRs copy ;
+   7:  ! its config from LPOS). Then ;
+   8:  ! teach UF1/UF2 and touch up PR1-3 ;
+   9:  ! on the real cell. ;
+  10:  UFRAME_NUM=0 ;
+  11:  UTOOL_NUM=0 ;
+  12:  ! UTOOL1: 3FG15 TCP, fingertip ;
+  13:  ! centre ;
+  14:  PR[30]=LPOS ;
+  15:  PR[30,1]=0 ;
+  16:  PR[30,2]=0 ;
+  17:  PR[30,3]=152.2 ;
+  18:  PR[30,4]=0 ;
+  19:  PR[30,5]=0 ;
+  20:  PR[30,6]=0 ;
+  21:  ! TODO add the adapter plate ;
+  22:  ! thickness ;
+  23:  UTOOL[1]=PR[30] ;
+  24:  ! UFRAME1: rack, slot 1 centre on ;
+  25:  ! top ;
+  26:  PR[30]=LPOS ;
+  27:  PR[30,1]=920 ;
+  28:  R[20:Setup temp]=0-450 ;
+  29:  PR[30,2]=R[20:Setup temp] ;
+  30:  R[20:Setup temp]=0-450 ;
+  31:  PR[30,3]=R[20:Setup temp] ;
+  32:  PR[30,4]=0 ;
+  33:  PR[30,5]=0 ;
+  34:  PR[30,6]=90 ;
+  35:  UFRAME[1]=PR[30] ;
+  36:  ! UFRAME2: stand seat centre ;
+  37:  PR[30]=LPOS ;
+  38:  PR[30,1]=620 ;
+  39:  PR[30,2]=560 ;
+  40:  R[20:Setup temp]=0-298 ;
+  41:  PR[30,3]=R[20:Setup temp] ;
+  42:  PR[30,4]=0 ;
+  43:  PR[30,5]=0 ;
+  44:  PR[30,6]=0 ;
+  45:  UFRAME[2]=PR[30] ;
+  46:  UTOOL_NUM=1 ;
+  47:  ! PR1 Home, UF0 ;
+  48:  PR[1]=LPOS ;
+  49:  PR[1,1]=720 ;
+  50:  PR[1,2]=80 ;
+  51:  PR[1,3]=150 ;
+  52:  PR[1,4]=180 ;
+  53:  PR[1,5]=0 ;
+  54:  PR[1,6]=6.34 ;
+  55:  ! PR2 rack slot 1 grip, UF1 ;
+  56:  PR[2]=LPOS ;
+  57:  PR[2,1]=0 ;
+  58:  PR[2,2]=0 ;
+  59:  PR[2,3]=75 ;
+  60:  PR[2,4]=180 ;
+  61:  PR[2,5]=0 ;
+  62:  R[20:Setup temp]=0-109.18 ;
+  63:  PR[2,6]=R[20:Setup temp] ;
+  64:  ! PR3 stand grip, UF2 ;
+  65:  PR[3]=LPOS ;
+  66:  PR[3,1]=0 ;
+  67:  PR[3,2]=0 ;
+  68:  PR[3,3]=75 ;
+  69:  PR[3,4]=180 ;
+  70:  PR[3,5]=0 ;
+  71:  PR[3,6]=42.08 ;
+  72:  ! PR11 offset: rack grip to travel ;
+  73:  PR[11]=LPOS ;
+  74:  PR[11,1]=0 ;
+  75:  PR[11,2]=0 ;
+  76:  PR[11,3]=355 ;
+  77:  PR[11,4]=0 ;
+  78:  PR[11,5]=0 ;
+  79:  PR[11,6]=0 ;
+  80:  ! PR12 offset: stand grip to ;
+  81:  ! travel ;
+  82:  PR[12]=LPOS ;
+  83:  PR[12,1]=0 ;
+  84:  PR[12,2]=0 ;
+  85:  PR[12,3]=203 ;
+  86:  PR[12,4]=0 ;
+  87:  PR[12,5]=0 ;
+  88:  PR[12,6]=0 ;
+  89:  ! PR13 offset: final approach 30 ;
+  90:  ! mm ;
+  91:  PR[13]=LPOS ;
+  92:  PR[13,1]=0 ;
+  93:  PR[13,2]=0 ;
+  94:  PR[13,3]=30 ;
+  95:  PR[13,4]=0 ;
+  96:  PR[13,5]=0 ;
+  97:  PR[13,6]=0 ;
+  98:  ! Rack pitch along UF1 X, mm ;
+  99:  R[11:Rack pitch]=130 ;
+ 100:  ! Debug off (production) ;
+ 101:  R[30:CBL sim gripper]=0 ;
+/POS
+/END

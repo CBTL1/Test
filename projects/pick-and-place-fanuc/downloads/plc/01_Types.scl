@@ -1,0 +1,146 @@
+// Pick-and-place cell, FANUC M-10iD/12 over PROFINET - data types.
+// Version 0.1.0 (development). Target: Siemens S7-1500, TIA Portal. Not compiled yet.
+// Import: TIA Portal > External source files > Add > Generate blocks from source. Import this file first.
+//
+// Process image of the robot I-device: 16 bytes each way. Standard (non-optimised) layout, so the members fall on
+// the bits and bytes the robot's I/O assignment uses (documentation, "PROFINET map"). FANUC writes group signals
+// (GI/GO) LSB first, so every 16-bit value is two bytes, Lo then Hi, put together in FB_RobotFanuc.
+
+TYPE "ST_FanucRobotIn"            // robot -> PLC (robot outputs), 16 bytes
+VERSION : 0.1
+   STRUCT
+      // byte 0: UO[1..8]
+      bCmdEnbl : Bool;            // UO1 CMDENBL: remote, ready for commands
+      bSysRdy : Bool;             // UO2 SYSRDY: servo power on
+      bProgRun : Bool;            // UO3 PROGRUN
+      bPaused : Bool;             // UO4 PAUSED
+      bHeld : Bool;               // UO5 HELD
+      bFault : Bool;              // UO6 FAULT
+      bAtPerch : Bool;            // UO7 ATPERCH (reference position 1)
+      bTpEnbl : Bool;             // UO8 TPENBL: teach pendant enabled
+      // byte 1: UO[9..16]
+      bBatAlm : Bool;             // UO9 BATALM
+      bBusy : Bool;               // UO10 BUSY
+      bSno1 : Bool;               // UO11..18 SNO1..8: PNS number echo
+      bSno2 : Bool;
+      bSno3 : Bool;
+      bSno4 : Bool;
+      bSno5 : Bool;
+      bSno6 : Bool;
+      // byte 2: UO[17..20], spare
+      bSno7 : Bool;
+      bSno8 : Bool;
+      bSnack : Bool;              // UO19 SNACK: PNS accepted
+      bUo20 : Bool;               // UO20 (reserved)
+      bSpare2_4 : Bool;
+      bSpare2_5 : Bool;
+      bSpare2_6 : Bool;
+      bSpare2_7 : Bool;
+      // byte 3: DO[1..8]
+      bReady : Bool;              // DO1 waiting for a case (CASEWAIT)
+      bCaseBusy : Bool;           // DO2 case accepted / running
+      bCaseDone : Bool;           // DO3 case finished, result in GO2
+      bAtHome : Bool;             // DO4 at home (reference position, TODO configure)
+      bPartInGripper : Bool;      // DO5 3FG15 holds a part
+      bSpare3_5 : Bool;
+      bSpare3_6 : Bool;
+      bSpare3_7 : Bool;
+      yEchoLo : Byte;             // bytes 4-5: GO1 case echo
+      yEchoHi : Byte;
+      yResultLo : Byte;           // bytes 6-7: GO2 result (1 ok, 2 failed, 3 alternative, 4 unknown case, 5 bad parameter)
+      yResultHi : Byte;
+      yStepLo : Byte;             // bytes 8-9: GO3 step inside the case
+      yStepHi : Byte;
+      yRgSpare : Array[10..15] of Byte;
+   END_STRUCT;
+
+END_TYPE
+
+TYPE "ST_FanucRobotOut"           // PLC -> robot (robot inputs), 16 bytes
+VERSION : 0.1
+   STRUCT
+      // byte 0: UI[1..8]
+      bImstp : Bool;              // UI1 *IMSTP: TRUE = no immediate stop (active low)
+      bHold : Bool;               // UI2 *HOLD: TRUE = not held (active low)
+      bSfspd : Bool;              // UI3 *SFSPD: TRUE = full speed allowed (active low)
+      bCstopi : Bool;             // UI4 CSTOPI: cycle stop
+      bFaultReset : Bool;         // UI5 FAULT_RESET
+      bStart : Bool;              // UI6 START (not used: PNS + PROD_START)
+      bHome : Bool;               // UI7 HOME (not used)
+      bEnbl : Bool;               // UI8 ENBL
+      // byte 1: UI[9..16]
+      bPns1 : Bool;               // UI9..16 PNS1..8: program number (PNS0001 = 1)
+      bPns2 : Bool;
+      bPns3 : Bool;
+      bPns4 : Bool;
+      bPns5 : Bool;
+      bPns6 : Bool;
+      bPns7 : Bool;
+      bPns8 : Bool;
+      // byte 2: UI[17..18], spare
+      bPnStrobe : Bool;           // UI17 PNSTROBE
+      bProdStart : Bool;          // UI18 PROD_START
+      bSpare2_2 : Bool;
+      bSpare2_3 : Bool;
+      bSpare2_4 : Bool;
+      bSpare2_5 : Bool;
+      bSpare2_6 : Bool;
+      bSpare2_7 : Bool;
+      // byte 3: DI[1..8]
+      bCaseStart : Bool;          // DI1 case start (case in GI1, parameter in GI2)
+      bDoneAck : Bool;            // DI2 case done acknowledged
+      bSpare3_2 : Bool;
+      bSpare3_3 : Bool;
+      bSpare3_4 : Bool;
+      bSpare3_5 : Bool;
+      bSpare3_6 : Bool;
+      bSpare3_7 : Bool;
+      yCaseLo : Byte;             // bytes 4-5: GI1 case
+      yCaseHi : Byte;
+      yParamLo : Byte;            // bytes 6-7: GI2 parameter (rack slot 1..3)
+      yParamHi : Byte;
+      yRgSpare : Array[8..15] of Byte;
+   END_STRUCT;
+
+END_TYPE
+
+TYPE "ST_Em01Cell"                // EM01 shared data: sequence <-> robot CM <-> HMI
+VERSION : 0.1
+   STRUCT
+      // robot request (EM01_A12_Execute, EM01_A10_Resetting -> EM01_A50_CmRobot)
+      bRobotEnable : Bool;        // keep the robot program running
+      bRobotExecute : Bool;       // run iRobotCase / iRobotParam
+      iRobotCase : Int;
+      iRobotParam : Int;
+      bRobotHold : Bool;
+      bRobotReset : Bool;
+      // robot feedback (EM01_A50_CmRobot)
+      bRobotReady : Bool;
+      bRobotBusy : Bool;
+      bRobotDone : Bool;
+      bRobotError : Bool;
+      iRobotResult : Int;
+      iRobotStep : Int;
+      bPartInGripper : Bool;
+      iRobotEventId : DInt;       // active CM event, 0 = none
+      // part tracking: 1 = in rack (own slot), 2 = on stand, 3 = in gripper, 0 = unknown. Part n's slot is n.
+      iRgPartLoc : Array[1..3] of Int;
+      // sequence status
+      iSeqStep : Int;
+      iSeqEventId : DInt;         // active EM event, 0 = none
+      bResetDone : Bool;          // Resetting state complete (SC)
+      mLastJob : Time;            // duration of the last job
+   END_STRUCT;
+
+END_TYPE
+
+TYPE "ST_Em01Hmi"                 // EM01 HMI data; lives in the HMI data block
+VERSION : 0.1
+   STRUCT
+      bRgPlaceOnStand : Array[1..3] of Bool;   // tile "Place on stand", part 1 red, 2 yellow, 3 green
+      bReturnToRack : Bool;
+      bAutoCycle : Bool;                        // switch: red, yellow, green, red ...
+      bConfirmPartsInRack : Bool;               // operator confirms all three parts are in their slots
+   END_STRUCT;
+
+END_TYPE

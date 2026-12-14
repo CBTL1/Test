@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FANUC cell documentation</title>
+<meta name="claude:search" content="Technical documentation for a FANUC M-10iD/12 pick-and-place cell with an OnRobot 3FG15 gripper and a Siemens S7-1500 PLC over PROFINET. It describes the system, the PROFINET signal map, the robot programs, user frames and tool, the PLC blocks, the ROBOGUIDE setup and a bill of materials, with program downloads. Laid out like an engineering manual with tables and a system diagram.">
+<link rel="icon" href="assets/technicon-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: an engineering manual for the people who build and commission the cell
+   IDEA   the commissioning binder: system sheet first, then signal lists, programs, frames, BOM
+   PICTURE the system diagram: HMI, PLC, robot controller, arm, Compute Box, gripper and the links between them
+   COLOUR white ground, grey ramp, logo red #AE2721 for links and what needs action
+   TYPE   Source Sans 3 (Myriad Pro when installed)
+   LAYOUT one reading column up to 1100px with full-width tables; section links in one scrolling row */
+:root{color-scheme:light;--bg:#ffffff;--soft:#f3f6f7;--ink:#3c3c3b;--muted:#5d686e;--line:#dee2e5;--red:#ae2721;--todo:#8a5a00;--todo-bg:#fff4d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111517;--soft:#182024;--ink:#e9edef;--muted:#9ea7ad;--line:#2a3338;--red:#e0584f;--todo:#f2c66d;--todo-bg:#2d2412}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111517;--soft:#182024;--ink:#e9edef;--muted:#9ea7ad;--line:#2a3338;--red:#e0584f;--todo:#f2c66d;--todo-bg:#2d2412}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Myriad Pro","Source Sans 3","Segoe UI",Calibri,Arial,sans-serif;overflow-x:clip}
+a{color:var(--red)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px max(16px,4vw);border-bottom:1px solid var(--line)}
+.bar img{width:34px;height:34px;border-radius:6px}
+.bar b{flex:1;font-size:17px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#8a2318;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,4vw)}
+nav.scroll{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px max(16px,4vw)}
+nav.scroll a{flex:none;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav.scroll a:hover{background:var(--soft)}
+html{scroll-padding-top:64px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:36px 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;margin:56px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:19px;margin:28px 0 8px}
+.lead{font-size:19px;max-width:70ch;margin:0 0 18px}
+.status{display:inline-block;padding:4px 10px;border-radius:6px;background:var(--todo-bg);color:var(--todo);font-weight:600;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:22px 0}
+.figs div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.figs b{display:block;font-size:30px;line-height:1.1}
+.figs span{color:var(--muted);font-size:14px}
+.fig{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--soft);margin:8px 0 6px}
+.fig svg{display:block;width:100%;height:auto}
+.cap{color:var(--muted);font-size:14px;margin:0 0 8px}
+p,li{max-width:75ch}
+.scroll-x{overflow-x:auto;margin:10px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:700;background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.92em;background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.todo{color:var(--todo);font-weight:600}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px;margin:12px 0}
+.dl a{display:block;border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.dl a b{color:var(--red)}
+.dl a span{display:block;color:var(--muted);font-size:14px}
+footer{margin:64px 0 0;padding:20px max(16px,4vw);border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--muted);flex:none;max-width:45%}.bar b{font-size:15px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="bar"><img src="assets/technicon-logo.png" alt="Technicon"><b>FANUC M-10iD/12 pick-and-place cell</b><a class="btn" href="./">Open the 3D cell</a></header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#system">System</a><a href="#handshake">Handshake</a><a href="#profinet">PROFINET map</a><a href="#robot">Robot program</a><a href="#frames">Frames and tool</a><a href="#plc">PLC program</a><a href="#events">Events</a><a href="#roboguide">ROBOGUIDE</a><a href="#bom">BOM</a><a href="#downloads">Downloads</a><a href="#status">Status</a>
+</nav>
+<main class="wrap">
+<h1>Robot and PLC program for the pick-and-place cell</h1>
+<p class="lead">A Siemens S7-1500 runs the cell over PROFINET and decides every move. The FANUC M-10iD/12 executes one numbered case at a time and reports the result; an OnRobot 3FG15 on the robot's I/O grips the cylinders. The positions reproduce the 3D twin to the millimetre.</p>
+<p><span class="status">Version 0.1.0, development: written and checked against the twin, not yet compiled or run on hardware</span></p>
+<div class="figs">
+  <div><b>6</b><span>robot cases</span></div>
+  <div><b>13</b><span>TP programs</span></div>
+  <div><b>16 + 16</b><span>PROFINET bytes</span></div>
+  <div><b>2</b><span>user frames + 1 tool</span></div>
+  <div><b>0.00 mm</b><span>positions vs. the twin</span></div>
+</div>
+
+<h2 id="system">The PLC is master, the robot executes cases</h2>
+<div class="fig">
+<svg viewBox="0 0 1000 330" role="img" aria-label="System diagram: the HMI and the S7-1500 PLC on PROFINET; the PLC controls the R-30iB Plus robot controller as a PROFINET I-device; the controller drives the M-10iD/12 arm; the arm's I/O connector is wired to the OnRobot Compute Box, which drives the 3FG15 gripper." font-family="Source Sans 3, Segoe UI, Arial" font-size="15">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7d898f"/></marker></defs>
+  <g fill="none" stroke="#7d898f" stroke-width="2">
+    <path d="M190 95H300" marker-end="url(#ar)" marker-start="url(#ar)"/>
+    <path d="M470 95H590" marker-end="url(#ar)" marker-start="url(#ar)" stroke="#ae2721" stroke-width="3"/>
+    <path d="M675 140V200" marker-end="url(#ar)"/>
+    <path d="M760 245H820" marker-end="url(#ar)" marker-start="url(#ar)" stroke-dasharray="6 5"/>
+    <path d="M900 200V140" marker-end="url(#ar)"/>
+  </g>
+  <g stroke="#9ea7ad" stroke-width="1.5">
+    <rect x="30" y="55" width="160" height="80" rx="10" fill="#ffffff"/>
+    <rect x="300" y="55" width="170" height="80" rx="10" fill="#ffffff"/>
+    <rect x="590" y="50" width="170" height="90" rx="10" fill="#ffffff"/>
+    <rect x="590" y="200" width="170" height="90" rx="10" fill="#fff6c2"/>
+    <rect x="820" y="200" width="150" height="90" rx="10" fill="#ffffff"/>
+    <rect x="820" y="50" width="150" height="90" rx="10" fill="#ffffff"/>
+  </g>
+  <g fill="#3c3c3b" text-anchor="middle">
+    <text x="110" y="90" font-weight="700">HMI</text><text x="110" y="112" font-size="13">WinCC Unified</text>
+    <text x="385" y="90" font-weight="700">PLC</text><text x="385" y="112" font-size="13">Siemens S7-1500</text>
+    <text x="675" y="85" font-weight="700">Robot controller</text><text x="675" y="107" font-size="13">R-30iB Plus</text><text x="675" y="125" font-size="13">PROFINET I-device</text>
+    <text x="675" y="240" font-weight="700">Robot arm</text><text x="675" y="262" font-size="13">M-10iD/12</text>
+    <text x="895" y="240" font-weight="700">Compute Box</text><text x="895" y="262" font-size="13">OnRobot</text>
+    <text x="895" y="90" font-weight="700">Gripper</text><text x="895" y="112" font-size="13">3FG15</text>
+    <text x="245" y="82" font-size="13">PROFINET</text>
+    <text x="530" y="80" font-size="13" fill="#ae2721" font-weight="700">PROFINET</text><text x="530" y="118" font-size="13">16 + 16 bytes</text>
+    <text x="790" y="232" font-size="13">24 V I/O</text>
+    <text x="640" y="176" font-size="13">servo</text>
+  </g>
+</svg>
+</div>
+<p class="cap">The red link is the only interface between the PLC program and the robot program: the signal map below.</p>
+<p>The PLC holds the cell's sequence and knows where every cylinder is. Each operator command becomes a short list of robot cases: "place yellow on the stand" while red is on it becomes <em>pick from the stand</em>, <em>place in rack slot 1</em>, <em>pick from rack slot 2</em>, <em>place on the stand</em>, <em>home</em>, exactly as in the 3D twin. The robot never moves on its own: it waits for a case, runs it, reports one of five results and waits again. Part locations are updated only from cases the robot reports as completed.</p>
+
+<h2 id="handshake">Every case follows the same five-step handshake</h2>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th class="n">#</th><th>Robot (CASEWAIT, CASEEND)</th><th>PLC (FB_RobotFanuc)</th></tr></thead>
+<tbody>
+<tr><td class="n">1</td><td>DO1 Ready on, waits for DI1</td><td>Writes the case to GI1 and the slot to GI2, sets DI1 Case start</td></tr>
+<tr><td class="n">2</td><td>Copies GI1/GI2, Ready off, echoes the case on GO1, DO2 Case busy on</td><td>Sees echo and Case busy, drops DI1 (alarm after 2 s)</td></tr>
+<tr><td class="n">3</td><td>Runs the case, step number on GO3</td><td>Shows the step; alarm if not done within 30 s</td></tr>
+<tr><td class="n">4</td><td>Result on GO2, Case busy off, DO3 Case done on</td><td>Reads the result, sets DI2 Done ack</td></tr>
+<tr><td class="n">5</td><td>Case done off, GO1/GO2 cleared, waits for DI2 off, back to step 1</td><td>Drops DI2; the sequence takes the result</td></tr>
+</tbody></table></div>
+<p>Results: <b>1</b> completed, <b>2</b> failed, <b>3</b> alternative sequence required, <b>4</b> unknown case, <b>5</b> bad parameter. The PLC starts the robot's main program <code>PNS0001</code> itself over the remote-operation signals (PNS number 1, PNSTROBE, then PROD_START).</p>
+
+<h2 id="profinet">One 16-byte module each way carries everything</h2>
+<p>The robot controller is a PROFINET I-device. Robot "points" count bits from byte 0 bit 0. FANUC writes group values low byte first, Siemens words are high byte first, so the PLC assembles every 16-bit value from its two bytes.</p>
+<h3>PLC to robot</h3>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Bytes</th><th>Content</th><th>Robot signal (points)</th><th>PLC member</th></tr></thead>
+<tbody>
+<tr><td>0–2</td><td>Remote operation inputs</td><td>UI[1..18] (1–18)</td><td><code>bImstp</code> … <code>bProdStart</code></td></tr>
+<tr><td>3</td><td>Case start, Done ack</td><td>DI[1..2] (25–26)</td><td><code>bCaseStart</code>, <code>bDoneAck</code></td></tr>
+<tr><td>4–5</td><td>Case number</td><td>GI[1] (33–48)</td><td><code>yCaseLo</code>, <code>yCaseHi</code></td></tr>
+<tr><td>6–7</td><td>Case parameter (rack slot)</td><td>GI[2] (49–64)</td><td><code>yParamLo</code>, <code>yParamHi</code></td></tr>
+</tbody></table></div>
+<h3>Robot to PLC</h3>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Bytes</th><th>Content</th><th>Robot signal (points)</th><th>PLC member</th></tr></thead>
+<tbody>
+<tr><td>0–2</td><td>Remote operation outputs</td><td>UO[1..20] (1–20)</td><td><code>bCmdEnbl</code> … <code>bSnack</code></td></tr>
+<tr><td>3</td><td>Ready, Case busy, Case done, At home, Part in gripper</td><td>DO[1..5] (25–29)</td><td><code>bReady</code> … <code>bPartInGripper</code></td></tr>
+<tr><td>4–5</td><td>Case echo</td><td>GO[1] (33–48)</td><td><code>yEchoLo/Hi</code></td></tr>
+<tr><td>6–7</td><td>Result</td><td>GO[2] (49–64)</td><td><code>yResultLo/Hi</code></td></tr>
+<tr><td>8–9</td><td>Step inside the case</td><td>GO[3] (65–80)</td><td><code>yStepLo/Hi</code></td></tr>
+</tbody></table></div>
+
+<h2 id="robot">Thirteen TP programs: a dispatcher, six cases and their helpers</h2>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Case</th><th>Parameter</th><th>Program</th><th>What it does</th><th>Results</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>–</td><td><code>C001INIT</code></td><td>Initialise: gripper must be empty; open it, rise straight up to home height, go home</td><td>1; 3 part in gripper; 2 gripper did not open</td></tr>
+<tr><td>10</td><td>slot 1–3</td><td><code>C010PKRK</code></td><td>Pick the cylinder in rack slot n: above, open Ø80, down, grip Ø50, lift</td><td>1; 2 no part (reopened, above the slot); 3 already holding; 5 bad slot</td></tr>
+<tr><td>20</td><td>–</td><td><code>C020PLST</code></td><td>Place the held cylinder on the stand</td><td>1; 2 nothing held or gripper did not open</td></tr>
+<tr><td>30</td><td>–</td><td><code>C030PKST</code></td><td>Pick the cylinder from the stand</td><td>as case 10</td></tr>
+<tr><td>40</td><td>slot 1–3</td><td><code>C040PLRK</code></td><td>Place the held cylinder in rack slot n</td><td>as case 20; 5 bad slot</td></tr>
+<tr><td>90</td><td>–</td><td><code>C090HOME</code></td><td>Joint move home from travel height</td><td>1</td></tr>
+</tbody></table></div>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Program</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>PNS0001</code></td><td>Main: wait for a case, dispatch it, report the result, repeat</td></tr>
+<tr><td><code>CASEWAIT</code>, <code>CASEEND</code></td><td>The handshake at the start and end of every case</td></tr>
+<tr><td><code>GRIPCLS</code>, <code>GRIPOPN</code></td><td>3FG15 grip Ø50 with part detection (2 s timeout), open to Ø80; switch the payload schedule</td></tr>
+<tr><td><code>SETUPCEL</code></td><td>Run once at commissioning: writes the tool frame, both user frames, the positions and constants</td></tr>
+<tr><td><code>TESTCYC</code></td><td>Test without a PLC (ROBOGUIDE, T1): all three cylinders to the stand and back; simulates the gripper with R[30] and clears it at the end</td></tr>
+</tbody></table></div>
+<p>Moves: joint moves at 100 % to the travel height, linear 500 mm/s, the last 30 mm at 100 mm/s with FINE at grip and place. R[30] = 1 (gripper simulation) is the only debug switch and must be 0 in production.</p>
+
+<h2 id="frames">Two user frames and one tool place every position</h2>
+<p>FANUC world frame: on the J1 axis at J2 height, 450 mm above the bottom of the base; the table top is at Z −470 mm. The values reproduce the 3D twin exactly and are all reachable.</p>
+<div class="scroll-x"><table>
+<thead><tr><th>Frame</th><th class="n">X</th><th class="n">Y</th><th class="n">Z</th><th class="n">W</th><th class="n">P</th><th class="n">R</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>UTOOL[1]</td><td class="n">0</td><td class="n">0</td><td class="n">152.2</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>3FG15 TCP at the fingertip centre <span class="todo">+ adapter plate</span></td></tr>
+<tr><td>UFRAME[1] rack</td><td class="n">920</td><td class="n">−450</td><td class="n">−450</td><td class="n">0</td><td class="n">0</td><td class="n">90</td><td>Rack top at slot 1's centre, X towards slot 3</td></tr>
+<tr><td>UFRAME[2] stand</td><td class="n">620</td><td class="n">560</td><td class="n">−298</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>Stand seat centre (cylinder bottom)</td></tr>
+<tr><td>PR[1] Home</td><td class="n">720</td><td class="n">80</td><td class="n">150</td><td class="n">180</td><td class="n">0</td><td class="n">6.34</td><td>World frame; ready and reference position</td></tr>
+<tr><td>PR[2] Rack slot 1</td><td class="n">0</td><td class="n">0</td><td class="n">75</td><td class="n">180</td><td class="n">0</td><td class="n">−109.18</td><td>UFRAME1 grip pose; slot n adds (n−1) × 130 mm in X</td></tr>
+<tr><td>PR[3] Stand</td><td class="n">0</td><td class="n">0</td><td class="n">75</td><td class="n">180</td><td class="n">0</td><td class="n">42.08</td><td>UFRAME2 grip pose</td></tr>
+<tr><td>PR[11], PR[12], PR[13]</td><td class="n">0</td><td class="n">0</td><td class="n">355 / 203 / 30</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>Offsets: rack to travel height, stand to travel height, final approach</td></tr>
+</tbody></table></div>
+<p>On the real cell: teach UFRAME1 and UFRAME2 with the three-point method (origin, X direction, a point on the operator side), measure UTOOL1 including the adapter plate, and touch up PR1–3 with real cylinders.</p>
+
+<h2 id="plc">Three SCL sources: data types, the robot module and the cell module</h2>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Block</th><th>Source</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>ST_FanucRobotIn</code>, <code>ST_FanucRobotOut</code></td><td>01_Types.scl</td><td>The 16-byte images of the robot, mapped on the I-device module's I and Q addresses</td></tr>
+<tr><td><code>ST_Em01Cell</code>, <code>ST_Em01Hmi</code></td><td>01_Types.scl</td><td>Cell data (robot request and feedback, part locations, sequence step, last job time) and HMI commands</td></tr>
+<tr><td><code>FB_RobotFanuc</code></td><td>02_FB_RobotFanuc.scl</td><td>Robot control module: starts <code>PNS0001</code>, runs the case handshake with timeouts, hold, fault reset, events</td></tr>
+<tr><td><code>EM01_A10_Resetting</code></td><td>03_EM01_RobotCell.scl</td><td>Reset: robot program on, case 1, part locations known or confirmed by the operator, then state complete</td></tr>
+<tr><td><code>EM01_A12_Execute</code></td><td>03_EM01_RobotCell.scl</td><td>Job planning from one command and the part locations, case by case, auto cycle red → yellow → green</td></tr>
+<tr><td><code>EM01_A50_CmRobot</code></td><td>03_EM01_RobotCell.scl</td><td>Calls <code>FB_RobotFanuc</code> and copies its feedback into the cell data</td></tr>
+</tbody></table></div>
+<h3>FB_RobotFanuc interface</h3>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Direction</th><th>Name</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>In</td><td><code>bEnable</code></td><td>Keep the robot program running (started over PNS if needed)</td></tr>
+<tr><td>In</td><td><code>bExecute</code>, <code>iCase</code>, <code>iParam</code></td><td>Rising edge runs the case</td></tr>
+<tr><td>In</td><td><code>bHold</code>, <code>bReset</code>, <code>bNetworkOk</code></td><td>Hold the robot; fault reset (also ends a program left inside a case); PROFINET diagnosis</td></tr>
+<tr><td>Out</td><td><code>bReady</code>, <code>bBusy</code>, <code>bDone</code>, <code>bError</code></td><td>Program running and waiting; case running; case finished; error</td></tr>
+<tr><td>Out</td><td><code>iResult</code>, <code>iStep</code>, <code>iEventId</code></td><td>Case result, step inside the case, active event</td></tr>
+</tbody></table></div>
+<p>Import into TIA Portal: External source files > add the three files in order > Generate blocks from source. Create PLC tags of type <code>ST_FanucRobotIn</code>/<code>ST_FanucRobotOut</code> at the robot module's start addresses, keep the cell data retentive, and connect the state machine's Resetting, Execute and Held states to the blocks' inputs.</p>
+
+<h2 id="events">Events raised by the PLC</h2>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>ID</th><th>Class</th><th>Text</th><th>Raised by</th></tr></thead>
+<tbody>
+<tr><td>010001</td><td>Alarm</td><td>Robot case failed: part not gripped or gripper did not open</td><td>Execute</td></tr>
+<tr><td>010002</td><td>Alarm</td><td>Part in the gripper at reset: remove it, then reset</td><td>Resetting</td></tr>
+<tr><td>010003</td><td>Warning</td><td>Part locations unknown: put all parts in their slots and confirm</td><td>Resetting</td></tr>
+<tr><td>010004</td><td>Alarm</td><td>Robot initialisation failed (gripper)</td><td>Resetting</td></tr>
+<tr><td>010005</td><td>Alarm</td><td>Robot rejected the case (unknown case or bad parameter)</td><td>Execute</td></tr>
+<tr><td>010006</td><td>Alarm</td><td>Robot error during a job</td><td>Execute</td></tr>
+<tr><td>010101</td><td>Alarm</td><td>Robot fault</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010102</td><td>Alarm</td><td>Robot not ready for remote commands</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010103</td><td>Alarm</td><td>Robot program did not start</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010104</td><td>Alarm</td><td>Robot did not accept the case</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010105</td><td>Alarm</td><td>Robot case timed out</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010106</td><td>Alarm</td><td>Robot program stopped during a case</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010107</td><td>Alarm</td><td>PROFINET connection to the robot lost</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010108</td><td>Warning</td><td>Case requested while the robot was not ready</td><td>FB_RobotFanuc</td></tr>
+<tr><td>010109</td><td>Message</td><td>Robot held</td><td>FB_RobotFanuc</td></tr>
+</tbody></table></div>
+
+<h2 id="roboguide">ROBOGUIDE: load the programs, run the test cycle, take the backup there</h2>
+<p>The download contains the programs as ASCII <code>.ls</code> files, the cell as STL files whose origins are the program's frames, and a step-by-step guide (<code>ROBOGUIDE-SETUP.md</code>): create an R-30iB Plus / M-10iD/12 workcell, add the table, robot plate, rack, stand and cylinders at the frames above, mount the 3FG15 (open and closed models) on UT:1, load the programs, run <code>SETUPCEL</code> and <code>TESTCYC</code>, then take <b>File > Backup > All of above</b> on the virtual controller. An All-of-above backup can only be written by a controller, so it is not in the download.</p>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th>Software option (by function)</th><th>Needed</th></tr></thead>
+<tbody>
+<tr><td>HandlingTool application</td><td>Required</td></tr>
+<tr><td>PROFINET I/O as I-device, with FANUC's PROFINET hardware</td><td>Required on the real robot; not in ROBOGUIDE</td></tr>
+<tr><td>ASCII program loading</td><td>Only when <code>.ls</code> files are loaded on the real robot</td></tr>
+<tr><td>Remote start by UOP with PNS, reference position, payload setting</td><td>Standard in HandlingTool (verify)</td></tr>
+<tr><td>Collision detection</td><td>Recommended</td></tr>
+<tr><td>DCS position and speed check</td><td>Per the risk assessment</td></tr>
+</tbody></table></div>
+<p class="cap">FANUC order numbers are not listed on purpose: confirm them with FANUC or in ROBOGUIDE's option list before ordering.</p>
+
+<h2 id="bom">Bill of materials (draft)</h2>
+<p>For one cell as in the twin. Models marked "e.g." are a sensible choice, not a decision; quantities are per cell; no prices.</p>
+<div class="scroll-x"><table class="stack">
+<thead><tr><th class="n">Pos</th><th class="n">Qty</th><th>Item</th><th>Specification</th><th>Supplier</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td class="n">1</td><td class="n">1</td><td>Robot arm</td><td>FANUC M-10iD/12: 6 axes, 12 kg, 1441 mm reach</td><td>FANUC</td><td>Successor of the M-10iA</td></tr>
+<tr><td class="n">2</td><td class="n">1</td><td>Robot controller</td><td>R-30iB Plus with iPendant</td><td>FANUC</td><td class="todo">Cabinet type per FANUC's quote</td></tr>
+<tr><td class="n">3</td><td class="n">1</td><td>Robot software</td><td>HandlingTool</td><td>FANUC</td><td></td></tr>
+<tr><td class="n">4</td><td class="n">1</td><td>Robot option</td><td>PROFINET I/O as I-device, incl. hardware; GSDML file for TIA Portal</td><td>FANUC</td><td class="todo">Order no. from FANUC</td></tr>
+<tr><td class="n">5</td><td class="n">1</td><td>Robot option (optional)</td><td>ASCII program loading; collision detection; DCS position/speed check</td><td>FANUC</td><td>See ROBOGUIDE section</td></tr>
+<tr><td class="n">6</td><td class="n">1</td><td>Gripper</td><td>OnRobot 3FG15 three-finger gripper, 150 mm stroke</td><td>OnRobot</td><td></td></tr>
+<tr><td class="n">7</td><td class="n">1</td><td>Gripper controller</td><td>OnRobot Compute Box with power supply; digital I/O, WebLogic programs</td><td>OnRobot</td><td></td></tr>
+<tr><td class="n">8</td><td class="n">1</td><td>Tool adapter</td><td>Adapter / quick changer for the M-10iD/12 flange</td><td>OnRobot</td><td class="todo">Confirm part and thickness (UTOOL Z)</td></tr>
+<tr><td class="n">9</td><td class="n">1</td><td>Gripper cable</td><td>3FG15 to Compute Box, routed along the arm</td><td>OnRobot</td><td>Length per routing</td></tr>
+<tr><td class="n">10</td><td class="n">1</td><td>I/O cable</td><td>Arm end-effector connector RO1–2 / RI1–2 + 24 V to the Compute Box DI/DO</td><td>Panel builder</td><td class="todo">Connector and pin-out</td></tr>
+<tr><td class="n">11</td><td class="n">1</td><td>PLC</td><td>Siemens S7-1500 CPU with PROFINET, e.g. CPU 1515-2 PN</td><td>Siemens</td><td></td></tr>
+<tr><td class="n">12</td><td class="n">1</td><td>Power supply</td><td>24 V DC for PLC, HMI, switch, Compute Box I/O</td><td>Siemens or equal</td><td>Size per load</td></tr>
+<tr><td class="n">13</td><td class="n">1</td><td>HMI</td><td>WinCC Unified Comfort Panel, touch</td><td>Siemens</td><td>Size per FS</td></tr>
+<tr><td class="n">14</td><td class="n">1</td><td>Network switch</td><td>Managed layer-2 Ethernet switch, PROFINET capable</td><td>Siemens or equal</td><td></td></tr>
+<tr><td class="n">15</td><td class="n">1</td><td>Safety</td><td>Emergency stops, guarding or light curtain, safety relay or F-CPU</td><td>Per design</td><td class="todo">Per risk assessment</td></tr>
+<tr><td class="n">16</td><td class="n">1</td><td>Table</td><td>Welded steel table with cabinet, 2100 × 1700 mm, 40 mm top, 860 mm high</td><td>Workshop</td><td>Robot-rated stiffness</td></tr>
+<tr><td class="n">17</td><td class="n">1</td><td>Robot plate</td><td>Steel, 360 × 360 × 20 mm</td><td>Workshop</td><td class="todo">Bolt pattern per M-10iD base</td></tr>
+<tr><td class="n">18</td><td class="n">1</td><td>Rack</td><td>Aluminium plate 400 × 150 × 20 mm; 3 holders Ø68 / Ø52.4 × 25 mm at 130 mm pitch</td><td>Workshop</td><td>1.2 mm clearance per side</td></tr>
+<tr><td class="n">19</td><td class="n">1</td><td>Stand</td><td>Foot Ø150 × 12, column Ø64, plate Ø120 × 22, seat ring Ø68 / Ø52.4 × 20 mm; seat 172 mm high</td><td>Workshop</td><td></td></tr>
+<tr><td class="n">20</td><td class="n">3</td><td>Cylinders</td><td>Ø50 × 110 mm, 3 mm chamfers, red, yellow, green (e.g. anodised aluminium or POM)</td><td>Workshop</td><td class="todo">Weigh for the payload</td></tr>
+<tr><td class="n">21</td><td class="n">1</td><td>PLC software</td><td>TIA Portal with STEP 7 and WinCC Unified</td><td>Siemens</td><td>Licence</td></tr>
+<tr><td class="n">22</td><td class="n">1</td><td>Simulation software</td><td>ROBOGUIDE HandlingPRO</td><td>FANUC</td><td>Licence</td></tr>
+</tbody></table></div>
+
+<h2 id="downloads">Downloads</h2>
+<div class="dl">
+  <a href="downloads/PickPlace_M10iD12_v0.1.0.zip" download><b>Complete package (zip)</b><span>Robot programs, PLC sources, cell STLs, ROBOGUIDE guide · 5.4 MB</span></a>
+  <a href="downloads/ROBOGUIDE-SETUP.md" download><b>ROBOGUIDE setup guide</b><span>Markdown · step by step to the All-of-above backup</span></a>
+  <a href="downloads/plc/01_Types.scl" download><b>01_Types.scl</b><span>PLC data types</span></a>
+  <a href="downloads/plc/02_FB_RobotFanuc.scl" download><b>02_FB_RobotFanuc.scl</b><span>Robot control module</span></a>
+  <a href="downloads/plc/03_EM01_RobotCell.scl" download><b>03_EM01_RobotCell.scl</b><span>Cell module: Resetting, Execute, robot call</span></a>
+  <a href="downloads/robot/PNS0001.ls" download><b>PNS0001.ls</b><span>Robot main program (all 13 programs are in the zip)</span></a>
+</div>
+
+<h2 id="status">Status and open items</h2>
+<ul>
+  <li>Not yet compiled: the <code>.ls</code> files in ROBOGUIDE or on a controller, the <code>.scl</code> files in TIA Portal. Small syntax fixes may be needed.</li>
+  <li>Robot side to confirm: PROFINET option, rack number and GSDML module; behaviour of PROD_START and cycle stop on the controller; reference position output.</li>
+  <li>Gripper: WebLogic programs, wiring and the arm connector's I/O numbers; adapter plate thickness for the tool frame.</li>
+  <li>Payload masses and centres of gravity; frames re-taught and positions touched up on the real cell.</li>
+  <li>The PLC's state machine, mode and event blocks are not part of the package; the cell blocks take the states as inputs.</li>
+</ul>
+</main>
+<footer>Version 0.1.0 · Simulated demonstration content, not a validated robot program · Robot geometry from FANUC's fanuc_description (Apache-2.0), gripper geometry from OnRobot's STEP file · <a href="./">Open the 3D cell</a></footer>
+</body>
+</html>

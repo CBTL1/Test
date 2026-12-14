@@ -1,0 +1,244 @@
+// CM: FANUC robot (R-30iB Plus) over PROFINET, robot as I-device. Version 0.1.0.
+// Standard CM interface: bExecute / bReset in; bReady, bBusy, bDone, bError out.
+// - Starts the robot's main program PNS0001 over UOP (PNS 1 + PNSTROBE, then PROD_START) when bEnable is set.
+// - Runs one robot case per rising edge of bExecute: iCase + iParam out, echo, result back (documentation, "Handshake").
+// - Events: iEventId = EM/CM number x 100 + event (nEmCm = 101 gives 0101xx), 0 = none (documentation, "Event list").
+// Import after 01_Types.scl.
+
+FUNCTION_BLOCK "FB_RobotFanuc"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      bEnable : Bool;                     // keep the robot program running
+      bExecute : Bool;                    // rising edge: run iCase with iParam
+      iCase : Int;
+      iParam : Int;
+      bHold : Bool;                       // hold the robot (UI2 *HOLD off)
+      bReset : Bool;                      // rising edge: robot fault reset, clear CM error
+      bNetworkOk : Bool;                  // from a PROFINET diagnostic block for the robot
+      nEmCm : UInt := 101;                // EM and CM number of this instance, for event IDs
+      mCaseTimeout : Time := T#30S;       // longest allowed case
+      stFromRobot : "ST_FanucRobotIn";    // robot I-device inputs
+   END_VAR
+
+   VAR_OUTPUT
+      bReady : Bool;                      // program running, waiting for a case, no error
+      bBusy : Bool;                       // case running
+      bDone : Bool;                       // case finished; iResult valid until bExecute goes FALSE
+      bError : Bool;
+      iResult : Int;                      // 1 ok, 2 failed, 3 alternative sequence, 4 unknown case, 5 bad parameter
+      iStep : Int;                        // step inside the running case (GO3), for the HMI
+      iEventId : DInt;                    // active event, 0 = none
+   END_VAR
+
+   VAR_IN_OUT
+      stToRobot : "ST_FanucRobotOut";     // robot I-device outputs
+   END_VAR
+
+   VAR
+      gExecute : R_TRIG;
+      gReset : R_TRIG;
+      tAck : TON_TIME;                    // robot must echo a case start
+      tCase : TON_TIME;                   // case duration
+      tStart : TON_TIME;                  // program start over PNS
+      tPulse : TON_TIME;                  // PNSTROBE / PROD_START / FAULT_RESET pulse length
+      tFaultReset : TON_TIME;
+      nStartStep : Int;                   // 0 stopped, 10 PNS select, 20 strobe, 30 PROD_START, 40 wait PROGRUN, 50 running
+      nCaseStep : Int;                    // 0 idle, 10 wait echo, 20 running, 30 ack, 40 done
+      iEcho : Int;
+      wTmp : Word;
+      bFaultResetReq : Bool;
+      bAbortOnReset : Bool;
+   END_VAR
+
+   VAR CONSTANT
+      mACK_TOUT : Time := T#2S;
+      mSTART_TOUT : Time := T#10S;
+      mPULSE : Time := T#500MS;
+      iPNS_MAIN : Int := 1;               // PNS0001
+      iEVT_ROBOT_FAULT : Int := 1;        // A: robot reports FAULT (UO6)
+      iEVT_NOT_REMOTE : Int := 2;         // A: robot not ready for remote commands (CMDENBL off) while enabled
+      iEVT_START_TOUT : Int := 3;         // A: robot program did not start over PNS
+      iEVT_ACK_TOUT : Int := 4;           // A: robot did not accept the case in time
+      iEVT_CASE_TOUT : Int := 5;          // A: case not finished within mCaseTimeout
+      iEVT_PRG_STOPPED : Int := 6;        // A: robot program stopped during a case
+      iEVT_NETWORK : Int := 7;            // A: PROFINET connection to the robot lost
+      iEVT_NOT_READY : Int := 8;          // W: case requested while the robot was not ready
+      iEVT_HELD : Int := 9;               // M: robot held
+   END_VAR
+
+BEGIN
+   #gExecute(CLK := #bExecute);
+   #gReset(CLK := #bReset);
+
+   // ---- fixed UOP inputs: the robot may move only while these are TRUE (active-low signals) ----
+   #stToRobot.bImstp := TRUE;
+   #stToRobot.bHold := NOT #bHold;
+   #stToRobot.bSfspd := TRUE;           // TODO: from the safety program if fences are wired through the PLC
+   #stToRobot.bStart := FALSE;
+   #stToRobot.bHome := FALSE;
+   #stToRobot.bEnbl := TRUE;
+
+   // ---- reset: FAULT_RESET pulse and clear the CM error ----
+   // A robot program left inside a case (not Ready) is ended with CSTOPI, so PNS restarts it from the top
+   // and Resetting runs case 1 (init) from a known point. TODO: check $SHELL_CFG.$CSTOPI_ALL on the controller.
+   IF #gReset.Q THEN
+      #bFaultResetReq := TRUE;
+      #bAbortOnReset := #stFromRobot.bProgRun AND NOT #stFromRobot.bReady;
+      #bError := FALSE;
+      #iEventId := 0;
+   END_IF;
+   #tFaultReset(IN := #bFaultResetReq, PT := #mPULSE);
+   #stToRobot.bFaultReset := #bFaultResetReq;
+   #stToRobot.bCstopi := #bFaultResetReq AND #bAbortOnReset;
+   IF #tFaultReset.Q THEN
+      #bFaultResetReq := FALSE;
+      #bAbortOnReset := FALSE;
+   END_IF;
+
+   // ---- errors (first event wins until reset) ----
+   IF NOT #bError THEN
+      IF NOT #bNetworkOk THEN
+         #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_NETWORK;
+      ELSIF #stFromRobot.bFault THEN
+         #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_ROBOT_FAULT;
+      ELSIF #bEnable AND NOT #stFromRobot.bCmdEnbl AND NOT #stFromRobot.bTpEnbl THEN
+         #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_NOT_REMOTE;
+      ELSIF #stFromRobot.bHeld AND NOT #bHold THEN
+         #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_HELD;   // message only
+      ELSIF #iEventId MOD 100 = #iEVT_HELD THEN
+         #iEventId := 0;
+      END_IF;
+   END_IF;
+
+   // ---- program start over PNS ----
+   #tStart(IN := (#nStartStep > 0) AND (#nStartStep < 50), PT := #mSTART_TOUT);
+   #tPulse(IN := #nStartStep = 30, PT := #mPULSE);     // PROD_START pulse length
+   CASE #nStartStep OF
+      0:
+         #stToRobot.bPnStrobe := FALSE;
+         #stToRobot.bProdStart := FALSE;
+         IF #bEnable AND NOT #bError AND #stFromRobot.bCmdEnbl THEN
+            IF #stFromRobot.bProgRun THEN
+               #nStartStep := 50;          // already running (e.g. after a PLC restart)
+            ELSE
+               #nStartStep := 10;
+            END_IF;
+         END_IF;
+      10:   // PNS number; strobe one cycle later so the number is stable
+         #wTmp := INT_TO_WORD(#iPNS_MAIN);
+         #stToRobot.bPns1 := #wTmp.%X0;
+         #stToRobot.bPns2 := #wTmp.%X1;
+         #stToRobot.bPns3 := #wTmp.%X2;
+         #stToRobot.bPns4 := #wTmp.%X3;
+         #stToRobot.bPns5 := #wTmp.%X4;
+         #stToRobot.bPns6 := #wTmp.%X5;
+         #stToRobot.bPns7 := #wTmp.%X6;
+         #stToRobot.bPns8 := #wTmp.%X7;
+         #nStartStep := 20;
+      20:   // PNSTROBE until the robot echoes the number with SNACK
+         #stToRobot.bPnStrobe := TRUE;
+         IF #stFromRobot.bSnack AND #stFromRobot.bSno1 AND NOT (#stFromRobot.bSno2 OR #stFromRobot.bSno3
+            OR #stFromRobot.bSno4 OR #stFromRobot.bSno5 OR #stFromRobot.bSno6 OR #stFromRobot.bSno7 OR #stFromRobot.bSno8) THEN
+            #nStartStep := 30;
+         END_IF;
+      30:   // PROD_START pulse: ON for mPULSE, then OFF (starts on either edge convention)
+         #stToRobot.bPnStrobe := FALSE;
+         #stToRobot.bProdStart := TRUE;
+         IF #tPulse.Q THEN
+            #stToRobot.bProdStart := FALSE;
+            #nStartStep := 40;
+         END_IF;
+      40:
+         IF #stFromRobot.bProgRun THEN
+            #nStartStep := 50;
+         END_IF;
+      50:   // running
+         IF NOT #stFromRobot.bProgRun AND NOT #stFromRobot.bPaused THEN
+            IF #nCaseStep > 0 AND NOT #bError THEN
+               #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_PRG_STOPPED;
+            END_IF;
+            #nStartStep := 0;
+         END_IF;
+   END_CASE;
+   IF #tStart.Q AND NOT #bError THEN
+      #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_START_TOUT;
+   END_IF;
+   IF #bError OR NOT #bEnable THEN
+      IF #nStartStep < 50 THEN
+         #nStartStep := 0;
+      END_IF;
+   END_IF;
+
+   // ---- case handshake (documentation, "Handshake") ----
+   #wTmp.%B0 := #stFromRobot.yEchoLo;
+   #wTmp.%B1 := #stFromRobot.yEchoHi;
+   #iEcho := WORD_TO_INT(#wTmp);
+   #wTmp.%B0 := #stFromRobot.yStepLo;
+   #wTmp.%B1 := #stFromRobot.yStepHi;
+   #iStep := WORD_TO_INT(#wTmp);
+
+   #tAck(IN := #nCaseStep = 10, PT := #mACK_TOUT);
+   #tCase(IN := #nCaseStep = 20, PT := #mCaseTimeout);
+   CASE #nCaseStep OF
+      0:
+         #bBusy := FALSE;
+         #bDone := FALSE;
+         #stToRobot.bCaseStart := FALSE;
+         #stToRobot.bDoneAck := FALSE;
+         IF #gExecute.Q THEN
+            IF #bReady THEN
+               #wTmp := INT_TO_WORD(#iCase);
+               #stToRobot.yCaseLo := #wTmp.%B0;
+               #stToRobot.yCaseHi := #wTmp.%B1;
+               #wTmp := INT_TO_WORD(#iParam);
+               #stToRobot.yParamLo := #wTmp.%B0;
+               #stToRobot.yParamHi := #wTmp.%B1;
+               #iResult := 0;
+               #bBusy := TRUE;
+               #stToRobot.bCaseStart := TRUE;
+               #nCaseStep := 10;
+            ELSIF NOT #bError THEN
+               #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_NOT_READY;
+            END_IF;
+         END_IF;
+      10:   // robot echoes the case and raises Case busy: drop Case start
+         IF #stFromRobot.bCaseBusy AND #iEcho = #iCase THEN
+            #stToRobot.bCaseStart := FALSE;
+            #nCaseStep := 20;
+         ELSIF #tAck.Q AND NOT #bError THEN
+            #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_ACK_TOUT;
+         END_IF;
+      20:   // running: wait for Case done, read the result
+         IF #stFromRobot.bCaseDone THEN
+            #wTmp.%B0 := #stFromRobot.yResultLo;
+            #wTmp.%B1 := #stFromRobot.yResultHi;
+            #iResult := WORD_TO_INT(#wTmp);
+            #stToRobot.bDoneAck := TRUE;
+            #nCaseStep := 30;
+         ELSIF #tCase.Q AND NOT #bError THEN
+            #bError := TRUE; #iEventId := DINT#100 * UINT_TO_DINT(#nEmCm) + #iEVT_CASE_TOUT;
+         END_IF;
+      30:   // robot drops Case done: drop Done ack (the robot then waits for DI2 off and returns to Ready)
+         IF NOT #stFromRobot.bCaseDone THEN
+            #stToRobot.bDoneAck := FALSE;
+            #bBusy := FALSE;
+            #bDone := TRUE;
+            #nCaseStep := 40;
+         END_IF;
+      40:   // result stays valid until the caller drops bExecute
+         IF NOT #bExecute THEN
+            #bDone := FALSE;
+            #nCaseStep := 0;
+         END_IF;
+   END_CASE;
+   // An error ends the handshake; the robot keeps its own state. Clearing re-runs case 1 (init).
+   IF #bError AND #nCaseStep > 0 AND #nCaseStep < 40 THEN
+      #stToRobot.bCaseStart := FALSE;
+      #stToRobot.bDoneAck := FALSE;
+      #bBusy := FALSE;
+      #nCaseStep := 0;
+   END_IF;
+
+   #bReady := (#nStartStep = 50) AND #stFromRobot.bReady AND NOT #bError AND (#nCaseStep = 0);
+END_FUNCTION_BLOCK
