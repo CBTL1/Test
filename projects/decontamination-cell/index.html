@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Robot kinematics adapted from ROS-Industrial staubli_rx160_support (RX160L), https://github.com/ros-industrial/staubli, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0; converted to JavaScript. 3D: three.js, MIT licence, https://threejs.org -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Interactive 3D concept of an automated decontamination cell: a robot loads jugs into a rack, the rack runs through a UV-C tunnel and an AMR swaps the pallets.">
 <title>Automated decontamination cell</title>
@@ -50,7 +51,6 @@ body.show{grid-template-rows:minmax(0,1fr)}body.show .bar,body.show .side,body.s
     <section class="card"><h2>Now</h2><dl><dt>Robot</dt><dd id="sRobot"></dd><dt>Tool</dt><dd id="sTool"></dd><dt>Rack</dt><dd id="sRack"></dd><dt>Tunnel</dt><dd id="sBelt"></dd><dt>AMR</dt><dd id="sAmr"></dd></dl><div class="pbar"><i id="pb"></i></div></section>
     <section class="card"><h2>Jump to</h2><div class="chap" id="chap"></div></section>
     <p class="note">Speeds, cycle times and tunnel time are illustrative. The UV-C and air effects show the principle, not dose or coverage.</p>
-    <p class="note">Robot kinematics adapted from <a href="https://github.com/ros-industrial/staubli" style="color:inherit">ROS-Industrial's RX160L model</a> (<a href="https://www.apache.org/licenses/LICENSE-2.0" style="color:inherit">Apache-2.0</a>). 3D with <a href="https://threejs.org" style="color:inherit">three.js</a> (MIT).</p>
     <p class="note"><a href="../../" style="color:inherit">Back to the site</a></p>
   </aside>
 </div>
