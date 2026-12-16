@@ -1,0 +1,195 @@
+-- PLCBRIDG: the PROFINET process image over a socket, for testing the cell against a dummy PLC in ROBOGUIDE.
+-- Version 0.1.0 (development). Simulation only: on the real robot the same image comes over PROFINET.
+--
+-- The PC side is io_gateway.py. Each exchange it sends the PLC's 16-byte output image and gets the robot's
+-- 16-byte image back, with the byte and bit layout of the PROFINET map (see the documentation):
+--   PC -> robot  'P' + 32 hex digits                       bytes 0-2 UI1-18, byte 3 DI1-8, 4-5 GI1, 6-7 GI2
+--   robot -> PC  'R' + 32 hex digits + 2 hex digits status  bytes 0-2 UO1-20, byte 3 DO1-8, 4-5 GO1, 6-7 GO2,
+--                                                           8-9 GO3; status bit 0 = UI could not be simulated
+-- Group values are low byte first, as FANUC maps groups onto PROFINET bytes.
+-- The PLC's inputs (UI, DI1-8, GI1-2) are put in simulation and set from the image, so the remote-operation
+-- logic and the TP programs read them exactly as they read the PROFINET module. If this controller does not let
+-- KAREL simulate UI, the status bit tells the PLC HMI, and PNS0001 must be started on the pendant.
+--
+-- Setup: KAREL and socket messaging options; SETUP > Host Comm > Servers > S3: protocol SM, port 59002,
+-- startup state START. Run PLCBRIDG as its own task.
+-- NOT COMPILED YET: compile with ROBOGUIDE's KAREL translator and fix what it reports
+-- (most likely the port-type names from kliotyps and the fixed-length string READ).
+
+PROGRAM plcbridg
+%NOLOCKGROUP
+%NOPAUSE = ERROR + COMMAND + TPENABLE
+%NOABORT = ERROR + COMMAND
+%COMMENT = 'PN image link'
+%INCLUDE kliotyps
+
+CONST
+  REQ_LEN = 33
+  CYCLE_MS = 10
+
+VAR
+  sock : FILE
+  status : INTEGER
+  n_ahead : INTEGER
+  req : STRING[33]
+  resp : STRING[35]
+  img : ARRAY[16] OF INTEGER
+  outb : ARRAY[16] OF INTEGER
+  ui_ok : BOOLEAN
+  k : INTEGER
+
+-- value of one hex digit
+ROUTINE hexval(c : INTEGER) : INTEGER
+BEGIN
+  IF (c >= 48) AND (c <= 57) THEN
+    RETURN (c - 48)
+  ENDIF
+  IF (c >= 97) AND (c <= 102) THEN
+    RETURN (c - 87)
+  ENDIF
+  IF (c >= 65) AND (c <= 70) THEN
+    RETURN (c - 55)
+  ENDIF
+  RETURN (0)
+END hexval
+
+-- byte as two lower-case hex digits
+ROUTINE hex2(v : INTEGER) : STRING
+VAR
+  d : STRING[16]
+BEGIN
+  d = '0123456789abcdef'
+  RETURN (SUB_STR(d, (v DIV 16) MOD 16 + 1, 1) + SUB_STR(d, v MOD 16 + 1, 1))
+END hex2
+
+-- bit n (1-based point) of the image
+ROUTINE getbit(n : INTEGER) : INTEGER
+BEGIN
+  RETURN ((img[(n - 1) DIV 8 + 1] DIV ROUND(2 ** ((n - 1) MOD 8))) MOD 2)
+END getbit
+
+-- set point n of the output image when v <> 0
+ROUTINE putbit(n : INTEGER; v : INTEGER)
+VAR
+  i : INTEGER
+BEGIN
+  IF v <> 0 THEN
+    i = (n - 1) DIV 8 + 1
+    outb[i] = outb[i] + ROUND(2 ** ((n - 1) MOD 8))
+  ENDIF
+END putbit
+
+-- 0/1 value of a port
+ROUTINE port(port_type : INTEGER; port_no : INTEGER) : INTEGER
+VAR
+  v : INTEGER
+  st : INTEGER
+BEGIN
+  GET_PORT_VAL(port_type, port_no, v, st)
+  IF (st = 0) AND (v <> 0) THEN
+    RETURN (1)
+  ENDIF
+  RETURN (0)
+END port
+
+-- put the PLC's inputs in simulation
+ROUTINE sim_inputs
+VAR
+  st : INTEGER
+BEGIN
+  ui_ok = TRUE
+  FOR k = 1 TO 18 DO
+    SET_PORT_SIM(io_uopin, k, 0, st)
+    IF st <> 0 THEN
+      ui_ok = FALSE
+    ENDIF
+  ENDFOR
+  FOR k = 1 TO 8 DO
+    SET_PORT_SIM(io_din, k, 0, st)
+  ENDFOR
+  SET_PORT_SIM(io_gpin, 1, 0, st)
+  SET_PORT_SIM(io_gpin, 2, 0, st)
+END sim_inputs
+
+-- apply the PLC's image: UI1-18, DI1-8, GI1, GI2
+ROUTINE apply_inputs
+VAR
+  st : INTEGER
+BEGIN
+  IF ui_ok THEN
+    FOR k = 1 TO 18 DO
+      SET_PORT_VAL(io_uopin, k, getbit(k), st)
+    ENDFOR
+  ENDIF
+  FOR k = 1 TO 8 DO
+    SET_PORT_VAL(io_din, k, getbit(24 + k), st)
+  ENDFOR
+  SET_PORT_VAL(io_gpin, 1, img[5] + 256 * img[6], st)
+  SET_PORT_VAL(io_gpin, 2, img[7] + 256 * img[8], st)
+END apply_inputs
+
+-- build the robot's image: UO1-20, DO1-8, GO1-3
+ROUTINE read_outputs
+VAR
+  v : INTEGER
+  st : INTEGER
+BEGIN
+  FOR k = 1 TO 16 DO
+    outb[k] = 0
+  ENDFOR
+  FOR k = 1 TO 20 DO
+    putbit(k, port(io_uopout, k))
+  ENDFOR
+  FOR k = 1 TO 8 DO
+    putbit(24 + k, port(io_dout, k))
+  ENDFOR
+  FOR k = 1 TO 3 DO
+    GET_PORT_VAL(io_gpout, k, v, st)
+    IF st <> 0 THEN
+      v = 0
+    ENDIF
+    outb[3 + 2 * k] = v MOD 256
+    outb[4 + 2 * k] = (v DIV 256) MOD 256
+  ENDFOR
+END read_outputs
+
+BEGIN
+  sim_inputs
+  SET_FILE_ATR(sock, ATR_IA)
+  WHILE TRUE DO
+    MSG_DISCO('S3:', status)
+    MSG_CONNECT('S3:', status)          -- waits until io_gateway.py connects
+    IF status = 0 THEN
+      OPEN FILE sock ('RW', 'S3:')
+      status = IO_STATUS(sock)
+      WHILE status = 0 DO
+        BYTES_AHEAD(sock, n_ahead, status)
+        IF (status = 0) AND (n_ahead >= REQ_LEN) THEN
+          READ sock (req::REQ_LEN)
+          status = IO_STATUS(sock)
+          IF (status = 0) AND (SUB_STR(req, 1, 1) = 'P') THEN
+            FOR k = 1 TO 16 DO
+              img[k] = 16 * hexval(ORD(req, 2 * k)) + hexval(ORD(req, 2 * k + 1))
+            ENDFOR
+            apply_inputs
+            read_outputs
+            resp = 'R'
+            FOR k = 1 TO 16 DO
+              resp = resp + hex2(outb[k])
+            ENDFOR
+            IF ui_ok THEN
+              resp = resp + '00'
+            ELSE
+              resp = resp + '01'
+            ENDIF
+            WRITE sock (resp)
+            status = IO_STATUS(sock)
+          ENDIF
+        ENDIF
+        DELAY CYCLE_MS
+      ENDWHILE
+      CLOSE FILE sock
+    ENDIF
+    DELAY 500
+  ENDWHILE
+END plcbridg

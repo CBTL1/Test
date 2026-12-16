@@ -11,7 +11,10 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { downPose, flangeFor } from './kin.js';
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
-const $ = (id) => document.getElementById(id);
+// Pages without the demo's operator panel (the PLC HMI page) get detached stand-ins for its elements.
+const DUMMY = new Map();
+const $ = (id) => document.getElementById(id) ?? (DUMMY.get(id) || DUMMY.set(id, document.createElement('div')).get(id));
+const PANEL = !!document.getElementById('parts');
 const PI = Math.PI;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const R = (await import(`./robots/${document.documentElement.dataset.robot || 'ur5e'}.js`)).default;
@@ -158,7 +161,7 @@ const parts = PARTS.map((p) => {
   mesh.position.set(s.x, s.y, s.z);
   mesh.userData.part = p.id;
   scene.add(mesh);
-  return { ...p, mesh, loc: 'rack' };
+  return { ...p, mesh, loc: 'rack', rackSlot: p.slot + 1 };
 });
 
 // ---------- robot (URDF-style chain from the robot config) ----------
@@ -205,8 +208,10 @@ const got = new Map();
 const total = FILES.reduce((s, f) => s + f[1], GLB[1]);
 let pending = FILES.length + 1;
 const progress = (url) => (e) => { got.set(url, e.loaded); $('loadBar').style.width = `${Math.min(100, (100 * [...got.values()].reduce((a, b) => a + b, 0)) / total)}%`; };
+let twinReady = null;
 function loaded() {
   if (--pending) return;
+  setTimeout(() => twinReady?.(), 0);
   $('load').style.opacity = 0;
   setTimeout(() => $('load').remove(), 600);
   setPill();
@@ -363,6 +368,72 @@ function nextAuto() {
   const i = parts.findIndex((p) => p.loc === 'stand');
   placeOnStand(parts[(i + 1) % parts.length]);
 }
+// ---------- robot cases: the TP programs' moves, for the PLC HMI's virtual robot controller (vrc.js) ----------
+// Step numbers (GO3) follow the labels: pick 1 above, 2 open, 3 down, 4 grip, 5 lift; place 1 above, 2 down,
+// 3 release, 4 lift; init 1 check, 2 rise, 3 home; home 1. Results as the TP programs: 1 ok, 2 failed,
+// 3 alternative (holding / not holding), 4 unknown case, 5 bad parameter. The twin knows where every cylinder
+// really is, so a pick from an empty place fails like on the robot.
+const twin = { failNextGrip: false, step: 0 };
+const above = (s, z) => V(s.x, s.y, z);
+const holdingPart = () => parts.find((x) => x.loc === 'gripper');
+function buildCase(c, p) {
+  const held = holdingPart();
+  if (![1, 10, 20, 30, 40, 90].includes(c)) return 4;
+  if ((c === 10 || c === 40) && !(p >= 1 && p <= 3)) return 5;
+  if (c === 90) { moveJ(HOME, 'Home'); return 1; }
+  if (c === 1) {
+    if (held) return 3;
+    grip(OPEN_W, 'Check gripper, open');
+    if (plan.p.z < HOME.z - 1e-3) moveL(V(plan.p.x, plan.p.y, HOME.z), 'Rise to home height');
+    else wait(0, 'Rise to home height');
+    moveJ(HOME, 'Home');
+    return 1;
+  }
+  if (c === 10 || c === 30) {
+    if (held) return 3;
+    const at = c === 10 ? slotAt(p - 1) : standAt();
+    const part = c === 10 ? parts.find((x) => x.loc === 'rack' && x.rackSlot === p) : parts.find((x) => x.loc === 'stand');
+    moveJ(above(at, TRAVEL_Z), `Above ${at.where}`);
+    grip(OPEN_W, 'Open fingers to Ø80 mm');
+    moveL(above(at, at.z + CYL.h - CYL.grip), 'Descend to grip height');
+    if (part && !twin.failNextGrip) {
+      grip(CYL.d, `Grip Ø${CYL.d * 1000} mm, 40 N`, 0.15);
+      act(() => { tcp.attach(part.mesh); part.loc = 'gripper'; });
+      moveL(above(at, TRAVEL_Z), 'Lift clear');
+      return 1;
+    }
+    twin.failNextGrip = false;
+    grip(0.02, 'Grip: no part detected', 0.3);
+    grip(OPEN_W);                       // GRIPOPN, then retract: the step number stays at 4
+    moveL(above(at, TRAVEL_Z));
+    return 2;
+  }
+  if (!held) return 2;                  // cases 20 and 40
+  const at = c === 20 ? standAt() : slotAt(p - 1);
+  moveJ(above(at, TRAVEL_Z), `Carry to ${at.where}`);
+  moveL(above(at, at.z + CYL.h - CYL.grip), 'Lower onto seat');
+  grip(OPEN_W, 'Release');
+  act(() => {
+    scene.attach(held.mesh); held.mesh.position.set(at.x, at.y, at.z); held.mesh.rotation.set(0, 0, 0);
+    held.loc = at.loc; if (at.loc === 'rack') held.rackSlot = p;
+  });
+  moveL(above(at, TRAVEL_Z), 'Lift clear');
+  return 1;
+}
+function startCase(c, p, done) {
+  if (run.job) return false;
+  let result;
+  begin(`Case ${c}`);
+  twin.step = 0;
+  try { result = buildCase(c, p); } catch (e) { plan.segs = []; result = 2; }
+  run.fault = null;
+  run.job = { title: plan.title, steps: plan.steps, T: plan.segs.reduce((s, x) => s + x.T, 0), t: 0, onDone: () => done(result) };
+  run.queue = plan.segs;
+  renderSteps();
+  return true;
+}
+function abortCase() { run.queue = []; run.cur = null; run.job = null; twin.step = 0; }
+
 function fault(msg) { run.fault = msg; run.queue = []; run.cur = null; run.job = null; $('now').textContent = `Fault: ${msg}`; setPill(); }
 
 function step(dt) {
@@ -400,7 +471,9 @@ function step(dt) {
 function finish() {
   $('progBar').style.width = '100%';
   $('cycleOut').textContent = `${run.job.title}, ${run.job.T.toFixed(1)} s at 100 %`;
+  const onDone = run.job.onDone;
   run.job = null;
+  if (onDone) { onDone(); return; }
   $('now').textContent = run.auto ? 'Next cylinder in a moment' : 'Done. Choose a cylinder.';
   $('stepNo').textContent = 'Idle';
   [...$('steps').children].forEach((li) => { li.className = 'done'; });
@@ -411,6 +484,7 @@ let autoTimer = -1;
 
 // ---------- HMI ----------
 const tcpWorld = () => tcp.getWorldPosition(V());
+if (PANEL) {
 $('parts').innerHTML = parts.map((p) => `<button type="button" class="part" id="part-${p.id}" style="--c:${p.color}"><span class="can"></span><b>${p.name}</b><small></small><em></em></button>`).join('');
 parts.forEach((p) => $(`part-${p.id}`).addEventListener('click', () => { run.auto = false; command(p); refresh(); }));
 $('ret').addEventListener('click', () => { run.auto = false; returnToRack(); refresh(); });
@@ -424,6 +498,7 @@ $('speed').addEventListener('input', (e) => { run.speed = e.target.value / 100; 
 
 $('tcpOut').previousElementSibling.textContent = R.tcp.label;
 $('joints').innerHTML = R.names.map((n, i) => `<span>${n}</span><div class="jbar"><i id="jb${i}"></i></div><output id="jv${i}"></output>`).join('');
+}
 
 function setPill() {
   const s = run.fault ? 'fault' : run.held ? 'held' : run.job ? 'execute' : 'idle';
@@ -432,6 +507,7 @@ function setPill() {
   el.textContent = { fault: 'Fault', held: 'Held', execute: run.auto ? 'Execute, auto' : 'Execute', idle: run.auto ? 'Idle, auto' : 'Idle' }[s];
 }
 function refresh() {
+  if (!PANEL) return;
   const busy = !!run.job || !!run.fault;
   parts.forEach((p) => {
     const b = $(`part-${p.id}`);
@@ -453,6 +529,7 @@ function renderSteps() {
   run.job.steps.forEach((s) => { const li = document.createElement('li'); li.textContent = s; ol.append(li); });
 }
 function showStep(i) {
+  twin.step = i + 1;
   const lis = [...$('steps').children];
   lis.forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'on' : ''; });
   lis[i]?.scrollIntoView({ block: 'nearest' });
@@ -461,6 +538,7 @@ function showStep(i) {
 }
 const deg = (r) => `${((r * 180) / PI).toFixed(1)}°`;
 function readouts() {
+  if (!PANEL) return;
   state.q.forEach((v, i) => { // bar from zero to the value, on the joint's own range
     const [lo, hi] = R.limits[i];
     const at = (x) => (100 * (Math.max(lo, Math.min(hi, x)) - lo)) / (hi - lo);
@@ -507,7 +585,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const hit = ray.intersectObjects(parts.map((p) => p.mesh), false)[0];
   const part = hit && parts.find((p) => p.mesh === hit.object);
-  if (part && part.loc !== 'gripper' && !run.job && !run.fault) { run.auto = false; command(part); refresh(); }
+  if (PANEL && part && part.loc !== 'gripper' && !run.job && !run.fault) { run.auto = false; command(part); refresh(); }
 });
 
 // ---------- loop ----------
@@ -535,4 +613,16 @@ renderer.setAnimationLoop(() => {
 refresh();
 readouts();
 window.demo = { run, state, parts, plan: () => plan, step, camera, controls, tcpWorld }; // for inspection from the browser console
+// The robot-case interface the PLC HMI page's virtual robot controller uses (vrc.js).
+window.twin = {
+  startCase, abort: abortCase,
+  setHeld: (b) => { run.held = b; },
+  get step() { return twin.step; },
+  get busy() { return !!run.job; },
+  holding: () => !!holdingPart(),
+  atHome: () => !run.job && tcpWorld().distanceTo(HOME) < 0.002,
+  failNextGrip: () => { twin.failNextGrip = true; },
+  parts: () => parts.map((x) => ({ name: x.name, loc: x.loc, rackSlot: x.rackSlot })),
+  ready: new Promise((res) => { twinReady = res; }),
+};
 console.info('3FG15 stroke model: max contact diameter', (W_MAX() * 1000).toFixed(0), 'mm');

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-robot="m10id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FANUC cell PLC HMI</title>
+<meta name="claude:search" content="Operator screen (HMI) of a dummy PLC for a FANUC M-10iD/12 pick-and-place cell, in the style of a Siemens WinCC Unified panel. The PLC runs in the browser and drives a 3D twin of the robot through the same PROFINET signal image as the real cell, or a ROBOGUIDE robot through a local gateway. Shows machine state, events, jobs, the robot faceplate, the case sequence, the I/O image and an audit trail.">
+<link rel="icon" href="assets/technicon-logo.png">
+<style>
+/* WinCC Unified look per Technicon's HMI layout: greys 1-4, red / green / yellow status, event colours, header, menu, footer. */
+:root{--g1:#dfdfdf;--g2:#c0c0c0;--g3:#efefef;--g4:#cccccc;--f1:#303030;--f2:#404040;--f3:#505050;--red:#ff5555;--green:#bfffc0;--yellow:#ffff99;
+  --stage:#d4d9dc;--card:#ffffff;--line:#c0c0c0;--ink:#303030;--bg:#ffffff;--muted:#505050;--track:#c0c0c0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:14px/1.3 "Siemens Sans",Arial,sans-serif;color:var(--f3);background:var(--g1);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+button,select,input{font:inherit;color:var(--f1)}
+button{border:1px solid #9a9a9a;background:#fafafa;border-radius:3px;min-height:44px;padding:4px 8px;cursor:pointer}
+button:active{background:var(--g4)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2f6fd6;outline-offset:1px}
+button:disabled{color:#9a9a9a;cursor:default}
+select,input{min-height:40px;border:1px solid #9a9a9a;border-radius:3px;background:#fff;padding:0 6px;font-size:16px}
+header{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr) auto;gap:8px;background:var(--g3);border-bottom:1px solid var(--g2);padding:8px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--f1);font-size:16px}
+.brand img{width:26px;height:26px;border-radius:3px}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tag{border:1px solid var(--g2);border-radius:3px;padding:2px 8px;background:#fafafa}
+.evw{border:1px solid var(--g2);background:#fff;display:grid;align-content:start}
+.evw>div,.evl>div{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;padding:3px 8px;color:#000}
+.evw .foot{display:flex;justify-content:space-between;border-top:1px solid var(--g2);color:var(--f3);background:var(--g3);font-size:13px}
+.who{text-align:right;color:var(--f2)}
+.who button{min-height:36px;margin-bottom:4px}
+.who a{color:var(--f2)}
+.body{display:grid;grid-template-columns:110px minmax(0,1fr);min-height:0}
+nav{background:var(--g4);padding:8px;display:flex;flex-direction:column;gap:6px}
+nav button.on{background:var(--f2);color:#fff;border-color:var(--f2)}
+main{padding:8px;overflow:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.msg{grid-column:1/-1;background:#fff;border:1px solid var(--g2);border-radius:4px;padding:8px 10px;color:var(--f1);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.msg span{flex:1}
+.c{background:var(--g3);border:1px solid var(--g2);border-radius:4px;padding:10px}
+.c h2{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--f2)}
+.twin{grid-row:span 2;padding:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.twin h2{margin:0;padding:8px 10px;border-bottom:1px solid var(--g2)}
+.stage{position:relative;background:var(--stage);overflow:hidden;touch-action:none;min-height:420px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.views{position:absolute;top:8px;left:8px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;max-width:calc(100% - 16px)}
+.views button{min-height:36px;padding:0 10px;background:rgba(255,255,255,.85)}
+.views button[aria-pressed=true]{background:var(--f2);color:#fff;border-color:var(--f2)}
+.hint{position:absolute;left:8px;bottom:8px;margin:0;padding:4px 8px;border-radius:3px;background:rgba(255,255,255,.85);font-size:13px;z-index:2;transition:opacity .6s}
+.load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--stage);z-index:3;transition:opacity .5s}
+.load img{width:34px;height:34px;border-radius:4px}.load p{margin:0}
+.lbar{width:200px;height:6px;border-radius:3px;background:var(--g2);overflow:hidden}.lbar i{display:block;height:100%;width:0;background:#ae2721}
+.cover{position:absolute;inset:auto 8px 44px 8px;z-index:2;background:rgba(255,255,153,.95);border:1px solid #c9b200;border-radius:3px;padding:6px 8px;color:var(--f1)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--g1)}
+.lamp{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #808080;vertical-align:-2px;margin-right:6px;background:var(--g3)}
+.mono{font-family:Consolas,monospace;color:var(--f1);overflow-wrap:anywhere}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.parts button{display:grid;justify-items:center;gap:2px;min-height:88px}
+.parts b{font-weight:600}.parts small{font-size:12px;color:var(--f3)}
+.can{width:20px;height:28px;border-radius:3px}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:6px;margin-top:8px}
+.steps .row.done{background:var(--green)}.steps .row.on{background:var(--yellow)}
+.bar{height:8px;background:var(--g2);border-radius:4px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--f3)}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub{font-size:13px;color:var(--f2);margin:2px 0}
+.link{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--g2)}
+.hex{font-size:12px;margin-top:6px}
+footer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.4fr);gap:8px;align-items:center;background:var(--g3);border-top:1px solid var(--g2);padding:8px}
+.blue{background:#2f6fd6;color:#fff;border-color:#1f4f9e}
+.light{text-align:right;color:var(--f3)}
+.evl{background:#fff;border:1px solid var(--g2)}
+.evl>div{grid-template-columns:5.5em 3em minmax(0,1fr) 10em 10em 10em}
+.evl .h{background:var(--g4);color:var(--f1);font-weight:600}
+.hide{display:none!important}
+@media (max-width:1150px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.twin{grid-column:1/-1;grid-row:auto}.stage{min-height:360px}}
+@media (max-width:760px){header{grid-template-columns:1fr}.who{text-align:left}.grid{grid-template-columns:1fr}.body{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto}nav button{flex:none}footer{grid-template-columns:repeat(3,minmax(0,1fr))}.evl>div{grid-template-columns:5.5em minmax(0,1fr)}.evl>div span:nth-child(n+4),.evl>div span:nth-child(2){display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand"><img src="assets/technicon-logo.png" alt="Technicon">Pick and place cell</div>
+    <div class="tags"><span class="tag" id="st">Stopped</span><span class="tag">Production</span><span class="tag" id="func">Single jobs</span></div>
+  </div>
+  <div class="evw" id="evw"><div class="foot"><span id="evcount">Active 0 · Unacknowledged 0</span><span>Events</span></div></div>
+  <div class="who"><button id="ackHdr" type="button">Acknowledge</button><div>OPERATOR · <span id="clock"></span></div><div><a href="./">3D demo</a> · <a href="docs.html">Documentation</a></div></div>
+</header>
+<div class="body">
+  <nav aria-label="Main menu">
+    <button type="button" data-v="cell" class="on">EM01 Cell</button>
+    <button type="button" data-v="events">Events</button>
+    <button type="button" data-v="audit">Audit</button>
+  </nav>
+  <main>
+    <section id="v-cell" class="grid">
+      <div class="msg"><span id="message">Loading the 3D twin</span><button type="button" id="confirm" class="hide">Confirm parts in rack</button></div>
+      <div class="c twin">
+        <h2>Robot cell · 3D twin</h2>
+        <section class="stage" id="stage" aria-label="3D view of the robot cell">
+          <div class="views" role="group" aria-label="Camera">
+            <button type="button" data-view="overview" aria-pressed="true">Overview</button>
+            <button type="button" data-view="front" aria-pressed="false">Front</button>
+            <button type="button" data-view="top" aria-pressed="false">Top</button>
+            <button type="button" id="follow" aria-pressed="false">Follow</button>
+          </div>
+          <p class="hint" id="hint">Drag to orbit, pinch to zoom</p>
+          <p class="cover hide" id="cover">The robot runs in ROBOGUIDE; this view stays still.</p>
+          <div class="load" id="load"><img src="assets/technicon-logo.png" alt=""><p id="loadTxt">Loading CAD models</p><div class="lbar"><i id="loadBar"></i></div></div>
+        </section>
+      </div>
+      <div class="c">
+        <h2>Jobs</h2>
+        <div class="parts" id="parts2"></div>
+        <div class="btns"><button type="button" id="ret">Return to rack</button><button type="button" id="auto">Auto cycle: off</button></div>
+        <div class="row" style="margin-top:8px;border:0"><span>Last job</span><span id="lastJob" class="mono">–</span></div>
+      </div>
+      <div class="c">
+        <h2>Robot FANUC M-10iD/12 · EM01CM01</h2>
+        <div class="row"><span><i class="lamp" id="lCmd"></i>Remote, command enable</span><span class="mono" id="pns"></span></div>
+        <div class="row"><span><i class="lamp" id="lRun"></i>Program running</span><span class="mono">PNS0001</span></div>
+        <div class="row"><span><i class="lamp" id="lReady"></i>Ready for a case</span><span></span></div>
+        <div class="row"><span><i class="lamp" id="lBusy"></i>Case busy</span><span class="mono" id="caseTx">–</span></div>
+        <div class="row"><span><i class="lamp" id="lPart"></i>Part in gripper</span><span class="mono" id="partTx">–</span></div>
+        <div class="row"><span><i class="lamp" id="lErr"></i>Error</span><span class="mono" id="errTx">none</span></div>
+        <div class="btns"><button type="button" id="rReset">Reset error</button></div>
+        <div class="link">
+          <label for="linkSel">Robot</label>
+          <select id="linkSel"><option value="twin">3D twin (built in)</option><option value="gateway">ROBOGUIDE via gateway</option></select>
+          <label for="gwUrl">Gateway</label>
+          <input id="gwUrl" value="http://127.0.0.1:8091" spellcheck="false">
+          <span>Link</span><span class="mono" id="linkTx">–</span>
+        </div>
+        <div class="btns" id="tests"><button type="button" id="tMiss">Test: miss next grip</button><button type="button" id="tFault">Test: robot fault</button></div>
+      </div>
+      <div class="c">
+        <h2 id="seqTitle">Sequence</h2>
+        <div class="steps" id="steps2"></div>
+        <div class="bar"><i id="seqBar" style="width:0"></i></div>
+      </div>
+      <div class="c">
+        <h2>PROFINET image</h2>
+        <div class="io"><div id="ioOut"></div><div id="ioIn"></div></div>
+        <div class="hex mono" id="hexOut"></div><div class="hex mono" id="hexIn"></div>
+      </div>
+    </section>
+    <section id="v-events" class="hide">
+      <div class="btns" style="margin:0 0 8px;max-width:20em"><button type="button" id="ackAll">Acknowledge all</button></div>
+      <div class="evl" id="evl"></div>
+    </section>
+    <section id="v-audit" class="hide"><div class="evl" id="aud"></div></section>
+  </main>
+</div>
+<footer>
+  <button type="button" id="bStart">Start</button>
+  <button type="button" id="bStop">Stop</button>
+  <button type="button" id="bHold">Hold</button>
+  <button type="button" id="bClear">Clear</button>
+  <button type="button" class="blue" id="bSafety" title="Safety reset (simulated)">Reset</button>
+  <div class="light">Stack light <i class="lamp" id="sR"></i><i class="lamp" id="sY"></i><i class="lamp" id="sG"></i></div>
+</footer>
+<script type="module" src="app.js"></script>
+<script type="module" src="hmi.js"></script>
+</body>
+</html>
