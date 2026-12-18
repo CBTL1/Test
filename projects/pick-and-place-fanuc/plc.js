@@ -7,7 +7,10 @@
 //              EM01 Resetting (case 1, part locations) and Execute (job planning, part tracking, auto cycle).
 import { point, setPoint, word, setWord, UI, DI, GI1, GI2, UO, DO, GO1, GO2, GO3 } from './vrc.js';
 
-const now = () => performance.now() / 1000;
+// The PLC's clock: real time by default; the HMI page gives it the twin's clock, so timers stop when the 3D view does.
+let clock = () => performance.now() / 1000;
+export function setClock(fn) { clock = fn; }
+const now = () => clock();
 const stamp = () => {
   const d = new Date(), p = (x) => String(x).padStart(2, '0');
   return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;

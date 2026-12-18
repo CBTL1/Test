@@ -2,7 +2,7 @@
 // Robot links: the 3D twin through the virtual robot controller (vrc.js), or ROBOGUIDE through the local gateway
 // (fanuc-program/plcview/io_gateway.py), both exchanging the same 16 + 16 byte PROFINET images. Version 0.1.0.
 // Values shown on the screen are set with textContent only.
-import { Plc } from './plc.js';
+import { Plc, setClock } from './plc.js';
 import { VirtualController } from './vrc.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,7 +50,19 @@ fetch('status', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).the
 let twinLink = new TwinLink(window.twin);
 let link = twinLink;
 const out = new Uint8Array(16);
+// With the 3D twin the PLC runs on simulated time: when the browser stops drawing the 3D view (tab in the
+// background, window covered) the twin stops, and so do the PLC scan and its timers, instead of timing out.
+// With ROBOGUIDE the robot keeps moving, so the PLC keeps real time.
+let simT = 0, lastT = performance.now(), lastFrame = -1, lastFrameT = performance.now();
+setClock(() => simT);
 setInterval(() => {
+  const t = performance.now(), dt = (t - lastT) / 1000;
+  lastT = t;
+  if (link === twinLink) {
+    if (window.twin.frame !== lastFrame) { lastFrame = window.twin.frame; lastFrameT = t; }
+    if (t - lastFrameT > 300) return;              // the 3D view is not being drawn: pause the simulation
+    simT += Math.min(dt, 0.25);
+  } else simT += dt;
   const ok = link.exchange(out);   // send the last outputs, take the newest inputs
   plc.scan(link.inImg, out, ok);
 }, 20);

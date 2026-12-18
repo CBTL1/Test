@@ -592,7 +592,9 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 const clock = new THREE.Clock();
 let uiT = 0;
 const lastTcp = tcpWorld();
+let frameNo = 0;
 renderer.setAnimationLoop(() => {
+  frameNo += 1;
   const dt = Math.min(clock.getDelta(), 0.05);
   step(dt);
   if (autoTimer > 0 && !run.held) { autoTimer -= dt; if (autoTimer <= 0) { autoTimer = -1; if (run.auto) nextAuto(); } }
@@ -619,6 +621,7 @@ window.twin = {
   setHeld: (b) => { run.held = b; },
   get step() { return twin.step; },
   get busy() { return !!run.job; },
+  get frame() { return frameNo; },   // advances only while the 3D view is drawn
   holding: () => !!holdingPart(),
   atHome: () => !run.job && tcpWorld().distanceTo(HOME) < 0.002,
   failNextGrip: () => { twin.failNextGrip = true; },
