@@ -236,10 +236,10 @@ footer{margin:64px 0 0;padding:20px max(16px,4vw);border-top:1px solid var(--lin
 <tr><td>1</td><td>Cell set up as in the ROBOGUIDE guide; remote operation enabled, program select PNS</td></tr>
 <tr><td>2</td><td>Options KAREL and socket messaging; server tag S3: protocol SM, port 59002</td></tr>
 <tr><td>3</td><td>Compile and run the KAREL program <code>PLCBRIDG</code>: it applies the image to UI1–18, DI1–8, GI1–2 and returns UO1–20, DO1–8, GO1–3</td></tr>
-<tr><td>4</td><td>Run <code>python io_gateway.py</code> on the same PC (listens on 127.0.0.1:8091, answers only allowed pages)</td></tr>
-<tr><td>5</td><td>On the PLC HMI: Robot = ROBOGUIDE via gateway, then Start, confirm the parts, Start and run jobs</td></tr>
+<tr><td>4</td><td>Unzip the package and run <code>python plcview/io_gateway.py</code> on the same PC (127.0.0.1 only)</td></tr>
+<tr><td>5</td><td>Open <code>http://127.0.0.1:8091/hmi.html</code>, served by the gateway: it selects the ROBOGUIDE link by itself. Then Start, confirm the parts, Start and run jobs</td></tr>
 </tbody></table></div>
-<p class="cap">Chrome or Edge. The KAREL program is not compiled yet; the chain was tested with a stand-in for it.</p>
+<p class="cap">The gateway serves its own copy of this page, so no browser rule on public pages reaching your PC gets in the way. The KAREL program is not compiled yet; the chain was tested with a stand-in for it.</p>
 
 <h2 id="roboguide">ROBOGUIDE: load the programs, run the test cycle, take the backup there</h2>
 <p>The download contains the programs as ASCII <code>.ls</code> files, the cell as STL files whose origins are the program's frames, and a step-by-step guide (<code>ROBOGUIDE-SETUP.md</code>): create an R-30iB Plus / M-10iD/12 workcell, add the table, robot plate, rack, stand and cylinders at the frames above, mount the 3FG15 (open and closed models) on UT:1, load the programs, run <code>SETUPCEL</code> and <code>TESTCYC</code>, then take <b>File > Backup > All of above</b> on the virtual controller. An All-of-above backup can only be written by a controller, so it is not in the download.</p>
@@ -286,7 +286,7 @@ footer{margin:64px 0 0;padding:20px max(16px,4vw);border-top:1px solid var(--lin
 
 <h2 id="downloads">Downloads</h2>
 <div class="dl">
-  <a href="downloads/PickPlace_M10iD12_v0.1.0.zip" download><b>Complete package (zip)</b><span>Robot programs, PLC sources, cell STLs, ROBOGUIDE guide · 5.4 MB</span></a>
+  <a href="downloads/PickPlace_M10iD12_v0.1.0.zip" download><b>Complete package (zip)</b><span>Robot programs, PLC sources, cell STLs, ROBOGUIDE guide, the PLC HMI with its gateway · 7.6 MB</span></a>
   <a href="downloads/ROBOGUIDE-SETUP.md" download><b>ROBOGUIDE setup guide</b><span>Markdown · step by step to the All-of-above backup</span></a>
   <a href="downloads/plc/01_Types.scl" download><b>01_Types.scl</b><span>PLC data types</span></a>
   <a href="downloads/plc/02_FB_RobotFanuc.scl" download><b>02_FB_RobotFanuc.scl</b><span>Robot control module</span></a>

@@ -43,6 +43,10 @@ window.plc = plc; // for inspection from the console
 $('message').textContent = 'Loading the 3D twin';
 while (!window.twin) await sleep(50);
 await window.twin.ready;
+// Served by io_gateway.py itself? Then the gateway is this page's own origin.
+fetch('status', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+  if (j && j.gateway) { $('gwUrl').value = location.origin; $('linkSel').value = 'gateway'; $('linkSel').dispatchEvent(new Event('change')); }
+}).catch(() => {});
 let twinLink = new TwinLink(window.twin);
 let link = twinLink;
 const out = new Uint8Array(16);
