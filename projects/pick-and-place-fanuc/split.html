@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FANUC cell split view</title>
+<meta name="claude:search" content="Split view of a FANUC M-10iD/12 pick-and-place cell: the interactive 3D demo with its operator panel in one pane and the PLC operator screen (HMI) with its own 3D twin in the other, side by side with a draggable divider. Like a dual-monitor commissioning desk in the browser.">
+<link rel="icon" href="assets/technicon-logo.png">
+<style>
+/* Two existing pages side by side, each in its own pane (iframe), unchanged: index.html (3D demo) and hmi.html
+   (PLC HMI). Each pane is its own simulation. The divider is dragged with mouse/touch or moved with arrow keys. */
+:root{--bar:#ffffff;--ink:#3c3c3b;--muted:#5d686e;--line:#dee2e5;--red:#ae2721}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:15px/1.4 "Myriad Pro","Segoe UI",Arial,sans-serif;color:var(--ink);background:#e9edef;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.bar{display:flex;align-items:center;gap:12px;padding:6px 12px;background:var(--bar);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar img{width:28px;height:28px;border-radius:5px}
+.bar b{font-size:16px}
+.bar span{color:var(--muted);flex:1}
+.bar a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;white-space:nowrap}
+.bar a:hover{border-color:var(--ink)}
+.split{display:grid;grid-template-columns:var(--left,50%) 10px minmax(0,1fr);min-height:0}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:#fff}
+.pane h2{margin:0;padding:4px 10px;font-size:13px;font-weight:600;color:var(--muted);background:#f3f6f7;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.pane h2 a{color:var(--muted)}
+iframe{width:100%;height:100%;border:0;display:block}
+.div{background:#c9cfd3;cursor:col-resize;position:relative;touch-action:none}
+.div::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:44px;margin-top:-22px;border-radius:2px;background:#8e979c}
+.div:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.split.drag iframe{pointer-events:none}
+@media (max-width:900px){.split{grid-template-columns:1fr;grid-template-rows:var(--left,50%) 10px minmax(0,1fr)}.div{cursor:row-resize}.div::after{top:3px;bottom:3px;left:50%;width:44px;height:auto;margin:0 0 0 -22px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <img src="assets/technicon-logo.png" alt="Technicon">
+  <b>FANUC M-10iD/12 cell</b>
+  <span>Two independent simulations: the 3D demo's operator panel, and the PLC with its own twin.</span>
+  <a href="docs.html">Documentation</a>
+</header>
+<main class="split" id="split">
+  <section class="pane" aria-label="3D demo">
+    <h2>3D demo · operator panel <a href="./" target="_top">open alone</a></h2>
+    <iframe src="./" title="3D demo with operator panel"></iframe>
+  </section>
+  <div class="div" id="div" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" aria-label="Pane size: drag or use the arrow keys"></div>
+  <section class="pane" aria-label="PLC HMI">
+    <h2>PLC HMI <a href="hmi.html" target="_top">open alone</a></h2>
+    <iframe src="hmi.html" title="PLC operator screen"></iframe>
+  </section>
+</main>
+<script>
+{
+  const split = document.getElementById('split'), div = document.getElementById('div');
+  const stacked = () => matchMedia('(max-width:900px)').matches;
+  let pct = 50;
+  try { pct = Number(localStorage.getItem('fanucSplitPct')) || 50; } catch (e) { /* storage unavailable */ }
+  function set(p) {
+    pct = Math.max(20, Math.min(80, Math.round(p)));
+    split.style.setProperty('--left', pct + '%');
+    div.setAttribute('aria-valuenow', pct);
+    try { localStorage.setItem('fanucSplitPct', pct); } catch (e) { /* storage unavailable */ }
+  }
+  set(pct);
+  div.addEventListener('pointerdown', (e) => {
+    div.setPointerCapture(e.pointerId);
+    split.classList.add('drag');
+    const move = (ev) => {
+      const r = split.getBoundingClientRect();
+      set(stacked() ? ((ev.clientY - r.top) / r.height) * 100 : ((ev.clientX - r.left) / r.width) * 100);
+    };
+    const up = () => { split.classList.remove('drag'); div.removeEventListener('pointermove', move); div.removeEventListener('pointerup', up); };
+    div.addEventListener('pointermove', move);
+    div.addEventListener('pointerup', up);
+  });
+  div.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5, Home: -100, End: 100 }[e.key];
+    if (step !== undefined) { e.preventDefault(); set(pct + step); }
+  });
+  div.addEventListener('dblclick', () => set(50));
+  matchMedia('(max-width:900px)').addEventListener('change', () => div.setAttribute('aria-orientation', stacked() ? 'horizontal' : 'vertical'));
+  div.setAttribute('aria-orientation', stacked() ? 'horizontal' : 'vertical');
+}
+</script>
+</body>
+</html>
