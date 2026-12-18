@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC-to-PC Ethernet link test</title>
+<meta name="description" content="A Python test that checks whether a direct Ethernet cable between two Windows PCs can carry an 8 ms (125 Hz) robot data stream: ping, then a 10-minute UDP echo test with round-trip time, jitter and packet loss.">
+<link rel="icon" href="technicon-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same engineering-manual style as the FANUC cell documentation. */
+:root{color-scheme:light;--bg:#ffffff;--soft:#f3f6f7;--ink:#3c3c3b;--muted:#5d686e;--line:#dee2e5;--red:#ae2721;--todo:#8a5a00;--todo-bg:#fff4d6;--box:#ffffff;--stroke:#9ea7ad}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111517;--soft:#182024;--ink:#e9edef;--muted:#9ea7ad;--line:#2a3338;--red:#e0584f;--todo:#f2c66d;--todo-bg:#2d2412;--box:#182024;--stroke:#5d686e}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Myriad Pro","Source Sans 3","Segoe UI",Calibri,Arial,sans-serif;overflow-x:clip}
+a{color:var(--red)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px max(16px,4vw);border-bottom:1px solid var(--line)}
+.bar img{width:34px;height:34px;border-radius:6px}
+.bar b{flex:1;font-size:17px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#8a2318;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,4vw)}
+nav.scroll{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px max(16px,4vw)}
+nav.scroll a{flex:none;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav.scroll a:hover{background:var(--soft)}
+html{scroll-padding-top:64px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:36px 0 12px;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;margin:56px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:19px;margin:28px 0 8px}
+.lead{font-size:19px;max-width:70ch;margin:0 0 18px}
+.status{display:inline-block;padding:4px 10px;border-radius:6px;background:var(--todo-bg);color:var(--todo);font-weight:600;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:22px 0}
+.figs div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.figs b{display:block;font-size:30px;line-height:1.1}
+.figs span{color:var(--muted);font-size:14px}
+.fig{border:1px solid var(--line);border-radius:12px;background:var(--soft);margin:8px 0 6px}
+.fig svg{display:block;width:100%;height:auto}
+.fig .box{fill:var(--box);stroke:var(--stroke);stroke-width:1.5}
+.fig .t{fill:var(--ink)}
+.fig .m{fill:var(--muted)}
+.cap{color:var(--muted);font-size:14px;margin:0 0 8px}
+p,li{max-width:75ch}
+.scroll-x{overflow-x:auto;margin:10px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:700;background:var(--soft)}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.92em;background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font:14px/1.5 Consolas,"Cascadia Mono",monospace;margin:8px 0 14px}
+pre code{background:none;padding:0}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px;margin:12px 0}
+.dl a{display:block;border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.dl a b{color:var(--red)}
+.dl a span{display:block;color:var(--muted);font-size:14px}
+footer{margin:64px 0 0;padding:20px max(16px,4vw);border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bar b{font-size:15px}}
+</style>
+</head>
+<body>
+<header class="bar"><img src="technicon-logo.png" alt="Technicon"><b>PC-to-PC Ethernet link test</b><a class="btn" href="../../">All projects</a></header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#why">Why</a><a href="#setup">Set up</a><a href="#firewall">Firewall</a><a href="#run">Run</a><a href="#results">Results</a><a href="#downloads">Downloads</a>
+</nav>
+<main class="wrap">
+<h1>Can the cable carry an 8 ms robot stream?</h1>
+<p class="lead">One PC runs the robot simulator, the other runs the 3D twin, and they exchange data every 8 ms over a direct Ethernet cable. Before any robot software is connected, this test checks the cable: a ping, then 10 minutes of UDP packets at 125 Hz, timed on the way there and back.</p>
+<p><span class="status">Version 0.1: checked over loopback on one PC, not yet run over the cable between two PCs</span></p>
+<div class="figs">
+  <div><b>125 Hz</b><span>one packet every 8 ms</span></div>
+  <div><b>10 min</b><span>75 000 packets</span></div>
+  <div><b>200 B</b><span>per packet</span></div>
+  <div><b>4</b><span>pass/fail checks</span></div>
+  <div><b>0</b><span>extra Python packages</span></div>
+</div>
+
+<h2 id="why">Every reply has a deadline</h2>
+<p>The planned link connects a ROBOGUIDE PC, running a virtual FANUC controller with Stream Motion, to an NVIDIA Isaac Sim PC. With Stream Motion the robot controller sets the pace: it sends a status packet every cycle (8 ms here) and expects the next position back within that cycle. A reply that is late, or lost, stops the motion.</p>
+<p>So the cable and both PCs must turn a packet around well inside one cycle, every time, for minutes on end. Averages hide the problem; the test therefore reports the worst cases and counts every round trip slower than one cycle.</p>
+
+<h2 id="setup">Two PCs, one cable, one subnet</h2>
+<div class="fig">
+<svg viewBox="0 0 1000 260" role="img" aria-label="PC A runs the test side and sends one UDP packet every 8 ms over a direct Ethernet cable to PC B, which runs the echo side and sends each packet straight back. PC A times each round trip with its own clock." font-family="Source Sans 3, Segoe UI, Arial" font-size="15">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7d898f"/></marker></defs>
+  <rect class="box" x="40" y="60" width="260" height="140" rx="12"/>
+  <rect class="box" x="700" y="60" width="260" height="140" rx="12"/>
+  <g fill="none" stroke-width="2.5">
+    <path d="M300 110H700" stroke="#ae2721" marker-end="url(#ar)"/>
+    <path d="M700 155H300" stroke="#7d898f" marker-end="url(#ar)"/>
+  </g>
+  <g text-anchor="middle">
+    <text class="t" x="170" y="100" font-weight="700" font-size="18">PC A: test</text>
+    <text class="m" x="170" y="126">192.168.50.1</text>
+    <text class="m" x="170" y="150">sends, times, reports</text>
+    <text class="m" x="170" y="174">python link_test.py test</text>
+    <text class="t" x="830" y="100" font-weight="700" font-size="18">PC B: echo</text>
+    <text class="m" x="830" y="126">192.168.50.2</text>
+    <text class="m" x="830" y="150">sends each packet back</text>
+    <text class="m" x="830" y="174">python link_test.py echo</text>
+    <text x="500" y="98" fill="#ae2721" font-weight="700">UDP packet every 8 ms</text>
+    <text class="m" x="500" y="180">echo, timed on PC A's own clock</text>
+    <text class="m" x="500" y="232">direct Cat6 cable, port 50000, no gateway</text>
+  </g>
+</svg>
+</div>
+<p class="cap">The addresses are examples. Use any private subnet that clashes with nothing on your other networks.</p>
+<p>Give each PC's link adapter a fixed address on its own subnet, with no gateway (Settings → Network → Ethernet → IP assignment → Manual). Keep the office network on the PC's other adapter, so test traffic cannot take a slower path.</p>
+<div class="scroll-x"><table>
+<thead><tr><th>PC</th><th>Role</th><th>Link address / mask</th><th>Gateway</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>runs <code>test</code></td><td><code>192.168.50.1 / 255.255.255.0</code></td><td>none</td></tr>
+<tr><td>B</td><td>runs <code>echo</code></td><td><code>192.168.50.2 / 255.255.255.0</code></td><td>none</td></tr>
+</tbody></table></div>
+<p>Both PCs need Python 3.9 or later. The script uses only Python's standard library.</p>
+
+<h2 id="firewall">Only the echo PC needs firewall rules</h2>
+<p>The test PC needs no changes: Windows lets the echoes and ping replies back in as answers to its own traffic. The echo PC must allow ping and the test port in, from the link subnet only. Run in an administrator PowerShell on the echo PC (and on the other PC too if you swap roles):</p>
+<pre><code>New-NetFirewallRule -DisplayName "Twin link: ping" -Direction Inbound -Protocol ICMPv4 -IcmpType 8 -RemoteAddress 192.168.50.0/24 -Profile Any -Action Allow
+New-NetFirewallRule -DisplayName "Twin link: UDP test" -Direction Inbound -Protocol UDP -LocalPort 50000 -RemoteAddress 192.168.50.0/24 -Profile Any -Action Allow</code></pre>
+<p><code>-Profile Any</code> is there because Windows usually treats a direct cable as an "Unidentified network". Remove the rules when testing is done:</p>
+<pre><code>Remove-NetFirewallRule -DisplayName "Twin link: *"</code></pre>
+<p>On a company-managed PC, check with IT first: group policy may block or remove local rules.</p>
+
+<h2 id="run">Start the echo side, then the test</h2>
+<h3>PC B: leave it running</h3>
+<pre><code>python link_test.py echo --bind 192.168.50.2</code></pre>
+<h3>PC A: ping, then 10 minutes at 125 Hz</h3>
+<pre><code>python link_test.py test --host 192.168.50.2 --bind 192.168.50.1</code></pre>
+<p>Then swap roles and run it the other way. Ctrl+C stops early and still prints the result.</p>
+<div class="scroll-x"><table>
+<thead><tr><th>Option</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>--duration 60</code></td><td>a one-minute check instead of ten</td></tr>
+<tr><td><code>--rate 250</code></td><td>a 4 ms cycle instead of 8 ms</td></tr>
+<tr><td><code>--size 500</code></td><td>bigger packets (default 200 bytes)</td></tr>
+<tr><td><code>--rtt-limit-ms 0.5</code></td><td>a stricter pass limit for the 99th-percentile round trip (default 1 ms)</td></tr>
+<tr><td><code>--skip-ping</code></td><td>skip step 1 when ping is deliberately blocked</td></tr>
+</tbody></table></div>
+<p>To try the script on a single PC first, run the echo side with <code>--bind 127.0.0.1</code> in one terminal and the test with <code>--host 127.0.0.1</code> in another.</p>
+
+<h2 id="results">Four checks decide pass or fail</h2>
+<p>The test ends with four checks and exits with code 0 only if all of them pass.</p>
+<div class="scroll-x"><table>
+<thead><tr><th>Check</th><th>If it fails, look at</th></tr></thead>
+<tbody>
+<tr><td>No packets lost</td><td>the cable, the adapters, the firewall, or the echo side stalling</td></tr>
+<tr><td>99th-percentile round trip under 1 ms</td><td>a slow path: traffic on the wrong adapter, power saving, or a busy PC</td></tr>
+<tr><td>No round trip over one cycle (8 ms)</td><td>at least one reply would have missed a Stream Motion deadline</td></tr>
+<tr><td>No send more than one cycle late</td><td>the test PC could not keep a steady 8 ms rhythm (Windows scheduling, CPU load)</td></tr>
+</tbody></table></div>
+<p>It also prints minimum, median, mean and maximum round trip, the 99th and 99.9th percentiles, jitter, duplicates and packets that arrived out of order. Each run saves one CSV row per packet (<code>seq, send_late_ms, rtt_ms</code>) and a JSON summary in <code>results/</code>. Round trips are timed on PC A's own clock, so the two PCs' clocks need not agree.</p>
+<h3>So far: loopback on one PC</h3>
+<div class="scroll-x"><table>
+<thead><tr><th>Run</th><th>Lost</th><th>Median</th><th>99th percentile</th><th>Max</th><th>Checks</th></tr></thead>
+<tbody>
+<tr><td>Loopback, 15 s, 2026-12-18</td><td>0</td><td>0.14 ms</td><td>0.39 ms</td><td>2.8 ms</td><td>4 of 4 passed</td></tr>
+</tbody></table></div>
+<p class="cap">Loopback only shows that the script works. The cable between two PCs has not been tested yet.</p>
+
+<h2 id="downloads">Downloads</h2>
+<div class="dl">
+  <a href="./link_test.py" download><b>⬇ link_test.py</b><span>The test script: echo and test sides in one file</span></a>
+  <a href="./README.md" download><b>⬇ README.md</b><span>Set-up, firewall and run instructions as text</span></a>
+</div>
+</main>
+<footer>Part of an industrial PhD on virtual commissioning of pharmaceutical production machinery.</footer>
+</body>
+</html>
